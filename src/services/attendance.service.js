@@ -38,17 +38,6 @@ function register(code, req, date = new Date()) {
   const day = businessDate(date),
     time = businessTime(date),
     shift = user.turno || "docente";
-  if (
-    db
-      .prepare(
-        "SELECT id FROM attendance WHERE user_uid=? AND business_date=? AND shift_snapshot=?",
-      )
-      .get(user.uid, day, shift)
-  )
-    throw new AppError(
-      "Ya existe un registro de asistencia para esta fecha y turno.",
-      409,
-    );
   const record = {
     id: randomUUID(),
     user_uid: user.uid,
@@ -60,7 +49,7 @@ function register(code, req, date = new Date()) {
     arrival_time: time,
     arrived_at: date.toISOString(),
     status: justified
-      ? "justificada"
+      ? "tardanza_justificada"
       : user.rol === "estudiante"
         ? estadoAsistencia(user.ciclo, String(user.turno).toLowerCase(), time)
         : "registrado",
@@ -68,21 +57,31 @@ function register(code, req, date = new Date()) {
   let queued = 0;
   // Store the attendance and notification jobs together. A disabled transport never prevents registration.
   db.transaction(() => {
-    db.prepare(
-      "INSERT INTO attendance(id,user_uid,student_code,name_snapshot,cycle_snapshot,shift_snapshot,business_date,arrival_time,arrived_at,status,source) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
-    ).run(
-      record.id,
-      user.uid,
-      codigo,
-      record.name_snapshot,
-      record.cycle_snapshot,
-      shift,
-      day,
-      time,
-      record.arrived_at,
-      record.status,
-      "operador",
-    );
+    const previous = db.prepare(
+      "SELECT id, arrival_time, status FROM attendance WHERE user_uid=? AND business_date=? AND shift_snapshot=?",
+    ).get(user.uid, day, shift);
+    if (previous?.arrival_time && !isAbsent(previous.status))
+      throw new AppError("Ya existe un registro de asistencia para esta fecha y turno.", 409);
+    const opened = db.prepare(
+      "SELECT 1 FROM attendance WHERE business_date=? AND cycle_snapshot=? COLLATE NOCASE AND shift_snapshot=? LIMIT 1",
+    ).get(day, record.cycle_snapshot, shift);
+    if (previous) record.id = previous.id;
+    db.prepare(`INSERT INTO attendance(id,user_uid,student_code,name_snapshot,cycle_snapshot,shift_snapshot,business_date,arrival_time,arrived_at,status,source)
+      VALUES(@id,@user_uid,@student_code,@name_snapshot,@cycle_snapshot,@shift_snapshot,@business_date,@arrival_time,@arrived_at,@status,'operador')
+      ON CONFLICT(user_uid,business_date,shift_snapshot) DO UPDATE SET
+        arrival_time=excluded.arrival_time, arrived_at=excluded.arrived_at, status=excluded.status, justification='', source='operador'`).run(record);
+    if (!opened && user.rol === "estudiante") {
+      const students = db.prepare(`SELECT * FROM usuarios WHERE rol='estudiante' AND archived_at IS NULL
+        AND ciclo=? COLLATE NOCASE AND turno=? AND uid<>?`).all(record.cycle_snapshot, shift, user.uid);
+      const insert = db.prepare(`INSERT INTO attendance(id,user_uid,student_code,name_snapshot,cycle_snapshot,shift_snapshot,business_date,status,source)
+        VALUES(?,?,?,?,?,?,?,'falta','lista')`);
+      const dayName = weekday(date);
+      for (const student of students) {
+        const days = JSON.parse(student.dias_asistencia || "[]");
+        if (!days.length || days.includes(dayName))
+          insert.run(randomUUID(), student.uid, student.codigo, getFullName(student), student.ciclo, shift, day);
+      }
+    }
     try {
       queued = notifications.notifyAttendance(record, user);
     } catch (e) {
@@ -95,7 +94,7 @@ function register(code, req, date = new Date()) {
       );
     }
     audit(req, "registrar", "asistencia", record.id, { codigo });
-  })();
+  }).immediate();
   const days = JSON.parse(user.dias_asistencia || "[]");
   const scheduled = !days.length || days.includes(weekday(date));
   return {
@@ -125,7 +124,12 @@ function list(day = businessDate(), cycle = "", shift = "") {
     .prepare(
       "SELECT * FROM attendance WHERE business_date=? AND (?='' OR UPPER(cycle_snapshot)=UPPER(?)) AND (?='' OR shift_snapshot=?) ORDER BY arrived_at DESC,name_snapshot",
     )
-    .all(day, cycle, cycle, shift, shift);
+    .all(day, cycle, cycle, shift, shift)
+    .map(row => {
+      if (row.status === "justificada")
+        row.status = row.arrival_time ? "tardanza_justificada" : "falta_justificada";
+      return row;
+    });
 }
 function workbook(day, cycle = "", shift = "") {
   const rows = list(day, cycle, shift),
@@ -139,9 +143,8 @@ function workbook(day, cycle = "", shift = "") {
     { header: "FECHA", key: "business_date", width: 16 },
     { header: "HORA", key: "arrival_time", width: 12 },
     { header: "ESTADO", key: "status", width: 18 },
-    { header: "JUSTIFICACIÓN", key: "justification", width: 45 },
   ];
-  sheet.addRows(rows);
+  sheet.addRows(rows.map(row => ({ ...row, status: row.status.replaceAll("_", " ") })));
   sheet.getRow(1).font = { bold: true, color: { argb: "FFFFFFFF" } };
   sheet.getRow(1).fill = {
     type: "pattern",
@@ -149,7 +152,7 @@ function workbook(day, cycle = "", shift = "") {
     fgColor: { argb: "FF0A2240" },
   };
   sheet.views = [{ state: "frozen", ySplit: 1 }];
-  sheet.autoFilter = "A1:H1";
+  sheet.autoFilter = "A1:G1";
   return wb;
 }
 function imageSections(day, cycle = "", shift = "") {
@@ -182,20 +185,10 @@ function imageSections(day, cycle = "", shift = "") {
       : row.arrival_time || "-";
     groups.get(key).rows.push({
       nombre: row.name_snapshot,
-      hora:
-        row.status === "justificada"
-          ? match
-            ? `${hour} (J)`
-            : "F. JUSTIFICADA"
-          : hour,
-      status:
-        row.status === "justificada"
-          ? match
-            ? "tardanza_justificada"
-            : "falta_justificada"
-          : teacher && row.status === "registrado"
-            ? "docente"
-            : row.status,
+      hora: row.status === "falta_justificada" ? "F. JUSTIFICADA"
+        : row.status === "tardanza_justificada" ? `${hour} (J)`
+        : row.status === "falta" ? "FALTA" : hour,
+      status: teacher && row.status === "registrado" ? "docente" : row.status,
     });
   }
   return [...groups.values()]
@@ -219,16 +212,44 @@ function image(day = businessDate(), cycle = "", shift = "") {
   return renderReportSections(sections);
 }
 
-function justify(id, reason, req) {
-  if (String(reason || "").trim().length < 5)
-    throw new AppError("Describe el motivo de la justificación.");
+function isAbsent(status) {
+  return status === "falta" || status === "falta_justificada";
+}
+const edit = db.transaction((id, change, req) => {
   const row = db.prepare("SELECT * FROM attendance WHERE id=?").get(id);
   if (!row) throw new AppError("Registro no encontrado.", 404);
-  db.prepare(
-    "UPDATE attendance SET status='justificada',justification=? WHERE id=?",
-  ).run(reason.trim(), id);
-  audit(req, "justificar", "asistencia", id, { reason });
-}
+  let time = row.arrival_time, instant = row.arrived_at, status;
+  if (change.justify === true) {
+    if (!["tarde", "falta"].includes(row.status))
+      throw new AppError("Solo puedes justificar una tardanza o una falta.", 409);
+    status = row.status === "tarde" ? "tardanza_justificada" : "falta_justificada";
+  } else if (Object.hasOwn(change, "arrival_time")) {
+    time = change.arrival_time;
+    if (typeof time !== "string" || !/^([01]\d|2[0-3]):[0-5]\d$/.test(time))
+      throw new AppError("Ingresa una hora válida.");
+    // Resolve the entered wall time in the academy's configured time zone.
+    const wall = Date.parse(`${row.business_date}T${time}:00Z`);
+    const probe = new Date(wall);
+    const local = Date.parse(`${businessDate(probe)}T${businessTime(probe)}:00Z`);
+    const date = new Date(wall + (wall - local));
+    if (businessDate(date) !== row.business_date || businessTime(date) !== time)
+      throw new AppError("Hora inválida para esta fecha.");
+    instant = date.toISOString();
+    status = row.shift_snapshot === "docente" ? "registrado"
+      : estadoAsistencia(row.cycle_snapshot, row.shift_snapshot, time);
+  } else {
+    status = change.status;
+    const allowed = row.shift_snapshot === "docente" ? ["registrado"]
+      : ["puntual", "tolerancia", "tarde", "falta", "tardanza_justificada", "falta_justificada"];
+    if (!allowed.includes(status)) throw new AppError("Selecciona un estado válido.");
+  }
+  if (isAbsent(status)) { time = null; instant = null; }
+  db.prepare("UPDATE attendance SET status=?,arrival_time=?,arrived_at=?,justification='' WHERE id=?")
+    .run(status, time, instant, id);
+  audit(req, change.justify ? "justificar" : "editar", "asistencia", id, {
+    estadoAnterior: row.status, estado: status, horaAnterior: row.arrival_time, hora: time,
+  });
+});
 function remove(id, req) {
   return db.transaction(() => {
     const row = db.prepare("SELECT * FROM attendance WHERE id=?").get(id);
@@ -248,6 +269,6 @@ module.exports = {
   workbook,
   imageSections,
   image,
-  justify,
+  edit: edit.immediate,
   remove,
 };

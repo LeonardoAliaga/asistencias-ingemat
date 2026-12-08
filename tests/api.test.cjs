@@ -718,7 +718,7 @@ test("attendance PNG export requires an operator, applies filters and returns th
     [137, 80, 78, 71, 13, 10, 26, 10],
   );
   assert.equal(r.buffer.readUInt32BE(16), 560);
-  assert.equal(r.buffer.readUInt32BE(20), 125);
+  assert.equal(r.buffer.readUInt32BE(20), 155); // Two scheduled students in this cycle and shift.
   assert.equal((await guest(`/api/v2/attendance/image?${query}`)).status, 401);
   assert.equal(
     (await admin("/api/v2/attendance/image?date=2031-02-30")).status,
@@ -1021,11 +1021,10 @@ test("attendance deletion is authorized, atomic, audited and cancels only relate
   const removed = await desk(url, undefined, "DELETE");
   assert.equal(removed.status, 200);
   assert.equal(removed.data.cancelledNotifications, 4);
-  assert.equal(
-    (await admin("/api/v2/attendance?date=2032-01-15")).data.rows.length,
-    0,
-  );
-  assert.equal(attendance.workbook("2032-01-15").getWorksheet(1).rowCount, 1);
+  const remaining = (await admin("/api/v2/attendance?date=2032-01-15")).data.rows;
+  assert.equal(remaining.length, 2);
+  assert(remaining.every(row => row.status === "falta" && row.id !== record.id));
+  assert.equal(attendance.workbook("2032-01-15").getWorksheet(1).rowCount, remaining.length + 1);
   for (const id of [...pending, legacy])
     assert.equal(
       db.prepare("SELECT status FROM outbox WHERE id=?").get(id).status,
@@ -1448,4 +1447,40 @@ test("validated exams download branded answer keys with a separate page per form
   assert.match(contents, /^%PDF-/);
   assert.match(contents, /\/Subtype \/Image\b/);
   assert.equal(contents.match(/\/Type \/Page\b/g).length, 2);
+});
+
+test("scheduled absences can be justified, scanned and corrected in the same row", async () => {
+  const service = require("../src/services/attendance.service");
+  const req = { session: { username: "admin", role: "admin" } };
+  const insert = db.prepare(`INSERT INTO usuarios(codigo,nombre,apellido,rol,ciclo,turno,dias_asistencia,uid,archived_at)
+    VALUES(?,?,?,'estudiante','PRUEBA LISTA',?,?,?,?)`);
+  for (const [code, shift, days, archived] of [
+    ["R1", "mañana", ["L"], null], ["R2", "mañana", ["L"], null],
+    ["R3", "tarde", ["L"], null], ["R4", "mañana", ["M"], null],
+    ["R5", "mañana", ["L"], "2030-01-01"],
+  ]) insert.run(code, code, "Prueba", shift, JSON.stringify(days), code, archived);
+  const day = "2031-02-17";
+  const roster = () => service.list(day, "PRUEBA LISTA");
+  assert.equal(roster().length, 0);
+  service.register("R1", req, new Date(day + "T13:00:00Z"));
+  assert.deepEqual(roster().map(r => r.student_code), ["R1", "R2"]);
+  const absent = roster()[1], url = `/api/v2/attendance/${absent.id}`;
+  assert.equal(absent.arrival_time, null);
+  assert.equal((await admin(url + "/justify", {}, "POST")).status, 200);
+  assert.equal(roster()[1].status, "falta_justificada");
+  service.register("R2", req, new Date(day + "T16:00:00Z"));
+  const current = () => roster().find(row => row.id === absent.id);
+  assert.equal(roster().length, 2);
+  assert.equal(current().status, "tarde");
+  assert.equal((await admin(url + "/justify", {}, "POST")).status, 200);
+  assert.equal(current().status, "tardanza_justificada");
+  assert.equal((await admin(url, { arrival_time: "07:00" }, "PATCH")).status, 200);
+  assert.equal(current().status, "puntual");
+  assert.equal(current().arrived_at, day + "T12:00:00.000Z");
+  assert.equal((await admin(url, { status: "tarde" }, "PATCH")).status, 200);
+  assert.equal(current().arrival_time, "07:00");
+  assert.equal(current().status, "tarde");
+  assert.equal(roster().find(row => row.student_code === "R1").status, "puntual");
+  assert.equal((await guest(url, { status: "falta" }, "PATCH")).status, 401);
+  assert.equal((await admin(url, { arrival_time: "24:30" }, "PATCH")).status, 400);
 });

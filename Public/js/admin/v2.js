@@ -1388,22 +1388,40 @@ async function copyAttendanceImage() {
     "Se descargó el PNG porque el navegador no permitió copiar la imagen al portapapeles.",
   );
 }
+const attendanceLabels = {
+  puntual: "🟩 Puntual",
+  tolerancia: "🟧 Tolerancia",
+  tarde: "🟥 Tarde",
+  falta: "⬜ Falta",
+  tardanza_justificada: "🟨 Tardanza justificada",
+  falta_justificada: "🟨 Falta justificada",
+  registrado: "🟦 Registrado",
+};
+function attendanceStatusCell(row, editable) {
+  const label = attendanceLabels[row.status] || row.status;
+  if (!editable || row.shift_snapshot === "docente") return esc(label);
+  const options = Object.entries(attendanceLabels)
+    .filter(([status]) => status !== "registrado")
+    .map(([status, text]) => `<option value="${status}" ${status === row.status ? "selected" : ""}>${text}</option>`);
+  return `<select data-attendance-status="${esc(row.id)}" aria-label="Estado de ${esc(row.name_snapshot)}">${options.join("")}</select>`;
+}
 async function loadAttendance() {
   const query = attendanceQuery(),
     version = (state.attendanceVersion || 0) + 1;
   state.attendanceVersion = version;
   const data = await api(`/api/v2/attendance?${query}`);
   if (version !== state.attendanceVersion) return;
+  const editable = ["admin", "recepcion"].includes(state.role);
   $("v2-attendance").innerHTML = table(
     ["Código", "Persona", "Ciclo / turno", "Hora", "Estado", "Acciones"],
     data.rows.map((r) => [
       esc(r.student_code),
       esc(r.name_snapshot),
       `${esc(r.cycle_snapshot)} / ${esc(r.shift_snapshot)}`,
-      esc(r.arrival_time || "-"),
-      `${esc(r.status)}${r.justification ? `<br>${esc(r.justification)}` : ""}`,
-      ["admin", "recepcion"].includes(state.role)
-        ? `<div class="v2-attendance-actions">${r.status === "tarde" ? `<button type="button" class="v2-link" data-justify="${esc(r.id)}">Justificar</button>` : ""}<button type="button" class="v2-link v2-attendance-delete" data-delete-attendance="${esc(r.id)}" aria-label="Eliminar asistencia de ${esc(r.name_snapshot)} (${esc(r.student_code)})" title="Eliminar registro de asistencia"><i class="bi bi-trash3" aria-hidden="true"></i></button></div>`
+      `${esc(r.arrival_time || "—")} ${editable ? `<button type="button" class="v2-link" data-attendance-time="${esc(r.id)}" aria-label="Editar hora de ingreso de ${esc(r.name_snapshot)}" title="Editar hora de ingreso"><i class="bi bi-pencil" aria-hidden="true"></i></button>` : ""}`,
+      attendanceStatusCell(r, editable),
+      editable
+        ? `<div class="v2-attendance-actions">${["tarde", "falta"].includes(r.status) ? `<button type="button" class="v2-link" data-justify="${esc(r.id)}">Justificar</button>` : ""}<button type="button" class="v2-link v2-attendance-delete" data-delete-attendance="${esc(r.id)}" aria-label="Eliminar asistencia de ${esc(r.name_snapshot)} (${esc(r.student_code)})" title="Eliminar registro de asistencia"><i class="bi bi-trash3" aria-hidden="true"></i></button></div>`
         : "",
     ]),
   );
@@ -1416,22 +1434,6 @@ async function loadAttendance() {
   groupHint.textContent = canShare
     ? "Selecciona un ciclo para enviar su reporte al grupo de WhatsApp configurado."
     : "";
-  const cycle = $("v2-attendance-cycle").value;
-  if (canShare && cycle) {
-    try {
-      const { target } = await api(
-        `/api/v2/whatsapp/attendance-target?cycle=${encodeURIComponent(cycle)}`,
-      );
-      if (version !== state.attendanceVersion) return;
-      shareButton.disabled = !target || !data.rows.length;
-      groupHint.textContent = target
-        ? `Destino: ${target.subject}. Se enviará la fecha y turno seleccionados.`
-        : "Este ciclo no tiene grupo. Configúralo en Comunicación → Grupos de reportes por ciclo.";
-    } catch {
-      groupHint.textContent =
-        "No se pudo consultar el grupo del ciclo. Vuelve a consultar la asistencia.";
-    }
-  }
   for (const button of $("v2-attendance").querySelectorAll(
     "[data-delete-attendance]",
   ))
@@ -1459,26 +1461,53 @@ async function loadAttendance() {
         button.disabled = false;
       }
     };
-  $("v2-attendance")
-    .querySelectorAll("[data-justify]")
-    .forEach(
-      (b) =>
-        (b.onclick = () => {
-          showDialog(
-            "Justificar asistencia",
-            '<form id="v2-justify-form"><label>Motivo<textarea id="v2-justify-reason" minlength="5" required></textarea></label><button type="submit" class="v2-button">Guardar justificación</button></form>',
-          );
-          bind("v2-justify-form", "submit", async () => {
-            await api(
-              `/api/v2/attendance/${b.dataset.justify}/justify`,
-              json({ reason: $("v2-justify-reason").value }),
-            );
-            $("v2-dialog").close();
-            await loadAttendance();
-            message("Justificación guardada.");
-          });
-        }),
-    );
+  const list = $("v2-attendance");
+  async function save(control, id, endpoint, options) {
+    control.disabled = true;
+    try {
+      await api(`/api/v2/attendance/${encodeURIComponent(id)}${endpoint}`, options);
+      await loadAttendance();
+    } catch (error) {
+      if (control.tagName === "SELECT")
+        control.value = data.rows.find(row => row.id === id).status;
+      message(error.message, true);
+    } finally {
+      control.disabled = false;
+    }
+  }
+  for (const select of list.querySelectorAll("[data-attendance-status]"))
+    select.onchange = () => save(select, select.dataset.attendanceStatus, "", json({ status: select.value }, "PATCH"));
+  for (const button of list.querySelectorAll("[data-justify]"))
+    button.onclick = () => save(button, button.dataset.justify, "/justify", json({}));
+  for (const button of list.querySelectorAll("[data-attendance-time]")) {
+    button.onclick = () => {
+      const row = data.rows.find(r => r.id === button.dataset.attendanceTime);
+      showDialog(`Hora de ingreso de ${row.name_snapshot}`,
+        `<form id="v2-time-form"><label>Hora de ingreso<input id="v2-arrival-time" type="time" value="${esc(row.arrival_time || "")}" required></label><button class="v2-button" type="submit">Guardar hora</button></form>`);
+      bind("v2-time-form", "submit", async () => {
+        await api(`/api/v2/attendance/${encodeURIComponent(row.id)}`, json({arrival_time: $("v2-arrival-time").value}, "PATCH"));
+        $("v2-dialog").close();
+        await loadAttendance();
+        message("Hora y estado actualizados.");
+      });
+    };
+  }
+  const cycle = $("v2-attendance-cycle").value;
+  if (canShare && cycle) {
+    try {
+      const { target } = await api(
+        `/api/v2/whatsapp/attendance-target?cycle=${encodeURIComponent(cycle)}`,
+      );
+      if (version !== state.attendanceVersion) return;
+      shareButton.disabled = !target || !data.rows.length;
+      groupHint.textContent = target
+        ? `Destino: ${target.subject}. Se enviará la fecha y turno seleccionados.`
+        : "Este ciclo no tiene grupo. Configúralo en Comunicación → Grupos de reportes por ciclo.";
+    } catch {
+      groupHint.textContent =
+        "No se pudo consultar el grupo del ciclo. Vuelve a consultar la asistencia.";
+    }
+  }
 }
 async function loadNotifications() {
   const ui = await state.notificationsUI;

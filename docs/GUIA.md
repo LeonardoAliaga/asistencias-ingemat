@@ -82,14 +82,14 @@ Usa código, lector USB o cámara.
 - Un aviso en cola no equivale a un mensaje entregado. Consulta Comunicación para comprobar el estado.
 - Para enviar el reporte al grupo del ciclo, selecciona un ciclo con grupo configurado en Comunicación. Enviar reporte del día usa la fecha y turno seleccionados; puedes escoger imagen o PDF. No se envía automáticamente por abrir la lista.
 
-## Justificar una tardanza
+## Justificar una tardanza o falta
 
-Deja un motivo y una persona responsable.
+Actualiza la asistencia individual desde el listado del día.
 
 1. **Inicia sesión.** Usa una cuenta de administración o recepción.
 2. **Busca el registro.** En Asistencias selecciona la fecha y el ciclo.
-3. **Pulsa Justificar.** El botón aparece solo si el estado es tarde. Escribe un motivo de al menos cinco caracteres y confirma; al quedar justificada, el botón desaparece.
-4. **Verifica el cambio.** La fila pasa a justificada y conserva la hora original. La auditoría identifica quién hizo el cambio.
+3. **Pulsa Justificar.** La primera marcación completa el ciclo y turno con los alumnos programados ese día. Pulsa Justificar en una tardanza o falta.
+4. **Verifica el cambio.** La fila muestra Tardanza justificada o Falta justificada. El selector cambia el estado individual. El lápiz permite corregir la hora y recalcula el estado según el horario del ciclo.
 5. **Consulta el histórico anterior.** Los Excel de la versión anterior permanecen en Asistencia → Archivos históricos; las justificaciones de esos archivos se manejan en su vista previa.
 
 ## Reportes diarios y archivos históricos

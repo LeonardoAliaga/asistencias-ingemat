@@ -2644,3 +2644,24 @@ test("the selected validated exam offers its answer keys as a PDF download", asy
   expect(pdf.suggestedFilename()).toMatch(/^claves-simulacro-de-demostracion-/);
   expect(await readFile(await pdf.path(), "latin1")).toMatch(/^%PDF-/);
 });
+
+test("attendance edits one student's status, justification and arrival time", async ({ page }) => {
+  await login(page);
+  await navigate(page, "attendance");
+  const row = page.locator("#v2-attendance tr").filter({ hasText: "DEMO002" });
+  const status = row.getByRole("combobox");
+  await status.selectOption("falta");
+  await row.getByRole("button", { name: "Justificar" }).click();
+  await expect(status).toHaveValue("falta_justificada");
+  await row.getByRole("button", { name: /Editar hora/ }).click();
+  await page.fill("#v2-arrival-time", "10:00");
+  await page.getByRole("button", { name: "Guardar hora" }).click();
+  await expect(status).toHaveValue("tarde");
+  await row.getByRole("button", { name: "Justificar" }).click();
+  await expect(status).toHaveValue("tardanza_justificada");
+  await expect(row).toContainText("10:00");
+  await row.getByRole("button", { name: /Editar hora/ }).click();
+  await page.fill("#v2-arrival-time", "08:35");
+  await page.getByRole("button", { name: "Guardar hora" }).click();
+  await expect(status).toHaveValue("tolerancia");
+});

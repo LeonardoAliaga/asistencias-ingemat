@@ -34,8 +34,8 @@ const registrarCodigo = async (codigo, resultadoDiv, inputToRefocus = null) => {
         if (data.estado === "puntual") estadoTexto = "🟢 Puntual";
         else if (data.estado === "tolerancia") estadoTexto = "🟠 Tolerancia";
         else if (data.estado === "tarde") estadoTexto = "🔴 Tarde";
-        else if (data.estado === "justificada")
-          estadoTexto = "🟠 Tard. Justif.";
+        else if (data.estado === "tardanza_justificada")
+          estadoTexto = "🟨 Tardanza justificada";
 
         resultadoDiv.innerHTML = `
           <div style="padding: 10px; letter-spacing: 1px; border-radius: 8px; width: 100%;">

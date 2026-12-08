@@ -48,7 +48,7 @@ router.get("/summary", (req, res) =>
       .prepare("SELECT COUNT(*) n FROM evaluaciones WHERE estado!='archivado'")
       .get().n,
     asistencias: db
-      .prepare("SELECT COUNT(*) n FROM attendance WHERE business_date=?")
+      .prepare("SELECT COUNT(*) n FROM attendance WHERE business_date=? AND status NOT IN ('falta','falta_justificada')")
       .get(businessDate()).n,
     pendientes: db
       .prepare(
@@ -257,7 +257,15 @@ router.post(
   "/attendance/:id/justify",
   requirePermission("asistencias:justify"),
   (req, res) => {
-    attendance.justify(req.params.id, req.body.reason, req);
+    attendance.edit(req.params.id, { justify: true }, req);
+    res.json({ exito: true });
+  },
+);
+router.patch(
+  "/attendance/:id",
+  requirePermission("asistencias:justify"),
+  (req, res) => {
+    attendance.edit(req.params.id, req.body || {}, req);
     res.json({ exito: true });
   },
 );
