@@ -1030,7 +1030,10 @@ function initExportUI() {
         ).includes(query);
       });
 
-      if (!filtered.length) return;
+      if (!filtered.length && (query || available.length)) {
+        if (query) return;
+        if (!available.length && !grupo.length) return;
+      }
 
       visibleCycles++;
       visibleStudents += filtered.length;
