@@ -151,7 +151,7 @@ export function photoPayload() {
 
 export function initPhotoEditor() {
   for (const id of ["profile-file", "profile-camera"]) {
-    el(id).onchange = (event) => {
+    el(id).onchange = async (event) => {
       const file = event.target.files[0];
       event.target.value = "";
       if (!file) return;
