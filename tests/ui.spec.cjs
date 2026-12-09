@@ -3225,6 +3225,7 @@ test("carnets can be selected by cycle and export only the chosen students", asy
   await firstStudent.locator(".export-student-add").click();
   await expect(page.locator("#export-selected-count")).toHaveText("1");
   await expect(page.locator("#export-selected-list")).toContainText("DEMO001");
+  await expect(cycle.locator(".export-student-row")).not.toContainText("DEMO001");
 
   await cycle.getByRole("button", { name: /Añadir a todos/ }).click();
   const expectedCount = await cycle.locator(".export-student-row").count();
