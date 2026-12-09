@@ -1882,25 +1882,81 @@
         <form id="form-editar">
           <input id="edit-original-codigo" type="hidden" />
           <fieldset class="profile-editor">
-            <legend>Foto de perfil (opcional)</legend>
-            <div class="profile-tools">
-              <canvas id="profile-preview" width="256" height="256" role="img" aria-label="Vista previa circular de la foto"></canvas>
-              <div>
-                <label for="profile-file">Seleccionar foto</label>
-                <input type="file" id="profile-file" accept="image/jpeg,image/png,image/webp" />
-                <label class="profile-camera">Tomar foto
-                  <input type="file" id="profile-camera" accept="image/*" capture="user" />
-                </label>
-                <small>JPG, PNG o WebP.</small>
-                <button type="button" id="profile-remove" hidden>Quitar foto</button>
+            <legend>Foto de perfil <span>(opcional)</span></legend>
+            <div class="profile-cropper">
+              <div class="profile-cropper-stage">
+                <canvas
+                  id="profile-preview"
+                  width="640"
+                  height="640"
+                  role="img"
+                  aria-label="Vista previa de la foto con encuadre circular"
+                ></canvas>
+                <div class="profile-cropper-stage-badge">
+                  <i class="bi bi-arrows-move" aria-hidden="true"></i>
+                  Arrastra para ajustar
+                </div>
+              </div>
+
+              <div class="profile-cropper-panel">
+                <div class="profile-cropper-copy">
+                  <strong>Ajusta el encuadre</strong>
+                  <span>Coloca tu rostro dentro del círculo. Puedes mover la imagen con el mouse o con el dedo.</span>
+                </div>
+
+                <div class="profile-cropper-actions">
+                  <label class="profile-file-button" for="profile-file">
+                    <i class="bi bi-image" aria-hidden="true"></i>
+                    Elegir foto
+                  </label>
+                  <input
+                    type="file"
+                    id="profile-file"
+                    accept="image/jpeg,image/png,image/webp"
+                    hidden
+                  />
+
+                  <label class="profile-camera profile-file-button secondary" for="profile-camera">
+                    <i class="bi bi-camera" aria-hidden="true"></i>
+                    Tomar foto
+                    <input
+                      type="file"
+                      id="profile-camera"
+                      accept="image/*"
+                      capture="user"
+                      hidden
+                    />
+                  </label>
+
+                  <button type="button" id="profile-remove" class="profile-remove" hidden>
+                    <i class="bi bi-trash3" aria-hidden="true"></i>
+                    Quitar
+                  </button>
+                </div>
+
+                <div id="profile-adjust" class="profile-zoom-control" hidden>
+                  <div class="profile-zoom-heading">
+                    <label for="profile-zoom">Zoom</label>
+                    <output id="profile-zoom-value" for="profile-zoom">1×</output>
+                  </div>
+                  <input
+                    type="range"
+                    id="profile-zoom"
+                    min="1"
+                    max="4"
+                    step="0.01"
+                    value="1"
+                    aria-label="Zoom de la foto"
+                  />
+                  <div class="profile-zoom-scale" aria-hidden="true">
+                    <span>1×</span>
+                    <span>4×</span>
+                  </div>
+                </div>
               </div>
             </div>
-            <div id="profile-adjust" hidden>
-              <label>Zoom<input type="range" id="profile-zoom" min="1" max="4" step="0.01" value="1" /></label>
-              <label>Posición horizontal<input type="range" id="profile-x" min="0" max="100" value="50" /></label>
-              <label>Posición vertical<input type="range" id="profile-y" min="0" max="100" value="50" /></label>
-            </div>
-            <small id="profile-status" role="status"></small>
+
+            <small id="profile-status" class="profile-status" role="status"></small>
           </fieldset>
           <div class="field">
             <label for="edit-codigo">Código del carnet</label
