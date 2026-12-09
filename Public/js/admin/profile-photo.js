@@ -123,6 +123,7 @@ export function openPhotoEditor(user) {
   generation++;
   image = undefined;
   change = undefined;
+  originalData = undefined;
   drag = null;
   loading = false;
   position = { x: 50, y: 50 };
