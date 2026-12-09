@@ -7,7 +7,13 @@ function photoUrl(code, version) {
     : null;
 }
 
-// The editor sends only its square crop, never the original camera file.
+function originalPhotoUrl(code, version) {
+  return version
+    ? `/api/usuarios/${encodeURIComponent(code)}/foto/original?v=${version}`
+    : null;
+}
+
+// The editor sends only its square crop for the visible profile photo.
 async function decodeCrop(value) {
   if (value === null || value === undefined) return value;
   const invalid = () =>
@@ -37,4 +43,36 @@ async function decodeCrop(value) {
     throw invalid();
   }
 }
-module.exports = { decodeCrop, photoUrl };
+
+// Keep the full, uncropped composition so future edits always start from the
+// original framing rather than from the previous 256x256 crop.
+async function decodeOriginal(value) {
+  if (value === null || value === undefined) return value;
+  const invalid = () =>
+    new AppError("No se pudo conservar la imagen original. Selecciona otra foto.");
+  const match = /^data:image\/(?:jpeg|png|webp);base64,(.+)$/s.exec(
+    typeof value === "string" ? value : "",
+  );
+  if (!match) throw invalid();
+
+  const bytes = Buffer.from(match[1], "base64");
+  if (!bytes.length || bytes.length > 5 * 1024 * 1024) throw invalid();
+
+  try {
+    const image = await loadImage(bytes);
+    const maxSide = 1600;
+    const scale = Math.min(1, maxSide / Math.max(image.width, image.height));
+    const width = Math.max(1, Math.round(image.width * scale));
+    const height = Math.max(1, Math.round(image.height * scale));
+    const canvas = createCanvas(width, height);
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0, 0, width, height);
+    ctx.drawImage(image, 0, 0, width, height);
+    return canvas.toBuffer("image/jpeg", 92);
+  } catch {
+    throw invalid();
+  }
+}
+
+module.exports = { decodeCrop, decodeOriginal, photoUrl, originalPhotoUrl };
