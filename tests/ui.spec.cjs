@@ -3221,20 +3221,23 @@ test("carnets can be selected by cycle and export only the chosen students", asy
 
   const cycle = page.locator(".export-cycle-item").filter({ hasText: "ANUAL" }).first();
   await expect(cycle).toBeVisible();
+  const initialCycleTotal = await cycle.locator(".export-student-row").count();
   const firstStudent = cycle.locator(".export-student-row").first();
+  const firstStudentCode = await firstStudent.getAttribute("data-code");
   await firstStudent.locator(".export-student-add").click();
   await expect(page.locator("#export-selected-count")).toHaveText("1");
-  await expect(page.locator("#export-selected-list")).toContainText("DEMO001");
-  await expect(cycle.locator(".export-student-row")).not.toContainText("DEMO001");
+  await expect(page.locator("#export-selected-list")).toContainText(firstStudentCode);
+  await expect(cycle.locator(".export-student-row")).not.toContainText(firstStudentCode);
 
   await cycle.getByRole("button", { name: /Añadir a todos/ }).click();
-  const expectedCount = await cycle.locator(".export-student-row").count();
-  await expect(page.locator("#export-selected-count")).toHaveText(String(expectedCount));
+  await expect(page.locator("#export-selected-count")).toHaveText(String(initialCycleTotal));
+  await expect(cycle.locator(".export-student-row")).toHaveCount(0);
   await expect(page.locator("#btn-descargar-pdf")).toBeEnabled();
   await expect(page.locator("#btn-descargar-zip")).toBeEnabled();
 
   await page.fill("#export-student-search", "DEMO001");
-  await expect(page.locator("#export-directory-list .export-student-row")).toHaveCount(1);
+  await expect(page.locator("#export-directory-list .export-student-row")).toHaveCount(0);
+  await expect(page.locator("#export-selected-list")).toContainText("DEMO001");
   await page.fill("#export-student-search", "");
 
   const download = async (id, filename) => {
@@ -3262,6 +3265,22 @@ test("carnets can be selected by cycle and export only the chosen students", asy
     expect([...ctx.getImageData(1,150,1,1).data]).toEqual([255,255,255,255]);
     expect([...ctx.getImageData(1,300,1,1).data]).toEqual([255,255,255,255]);
   }
+});
+
+test("people tabs remain usable after the directory and carnet selector initialize", async ({ page }) => {
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await login(page);
+  await navigate(page, "people");
+  await expect(page.locator('[data-local-tab="directory"]')).toHaveAttribute("aria-selected", "true");
+  await page.getByRole("tab", { name: "Carnets e impresión" }).click();
+  await expect(page.locator('[data-local-panel="cards"]')).toBeVisible();
+  await page.getByRole("tab", { name: "Directorio" }).click();
+  await expect(page.locator('[data-local-panel="directory"]')).toBeVisible();
+  await navigate(page, "overview");
+  await navigate(page, "people");
+  await expect(page.locator('[data-local-tab="directory"]')).toHaveAttribute("aria-selected", "true");
+  expect(errors).toEqual([]);
 });
 
 test("academic report and ranking PNGs carry the navbar logo and readable headers", async ({page,context}, info) => {
