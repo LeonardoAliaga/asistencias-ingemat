@@ -14,7 +14,7 @@ function readUsuarios(archived = false) {
   const rows = db
     .prepare(archived
       ? "SELECT usuarios.*, p.version AS photo_version, p.original_image IS NOT NULL AS has_original_photo FROM usuarios LEFT JOIN profile_photos p USING(codigo) WHERE rol='estudiante' AND archived_at IS NOT NULL ORDER BY archived_at DESC,apellido,nombre"
-      : "SELECT usuarios.*, p.version AS photo_version FROM usuarios LEFT JOIN profile_photos p USING(codigo) WHERE archived_at IS NULL ORDER BY apellido ASC, nombre ASC")
+      : "SELECT usuarios.*, p.version AS photo_version, p.original_image IS NOT NULL AS has_original_photo FROM usuarios LEFT JOIN profile_photos p USING(codigo) WHERE archived_at IS NULL ORDER BY apellido ASC, nombre ASC")
     .all();
   return rows.map((u) => {
     const nombre = u.nombre ? String(u.nombre).trim().toUpperCase() : "";
