@@ -3152,8 +3152,16 @@ test("optional profile crop can be framed, saved and removed on mobile and deskt
   const file = {name:"portrait.png",mimeType:"image/png",buffer:require("node:fs").readFileSync("Public/img/Logo 1x4.png")};
   await page.locator("#profile-file").setInputFiles(file);
   await expect(page.locator("#profile-adjust")).toBeVisible();
+  await expect(page.locator("#profile-x")).toHaveCount(0);
+  await expect(page.locator("#profile-y")).toHaveCount(0);
   await page.locator("#profile-zoom").fill("2");
-  await page.locator("#profile-x").fill("75");
+  const preview = page.locator("#profile-preview");
+  const box = await preview.boundingBox();
+  if (!box) throw new Error("No se pudo obtener el área de recorte.");
+  await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.5);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * 0.62, box.y + box.height * 0.56);
+  await page.mouse.up();
   await save();
   await expect(row.locator("img.person-photo")).toBeVisible();
   expect(await row.locator("img.person-photo").evaluate(async img => {await img.decode(); return img.naturalWidth;})).toBe(256);
