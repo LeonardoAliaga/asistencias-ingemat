@@ -86,7 +86,7 @@ function setPositionFromDrag(deltaX, deltaY, baseCrop) {
   }
 }
 
-async function load(src, selected) {
+async function load(src, selected, config = null) {
   const token = ++generation;
   loading = true;
   el("profile-status").textContent = "Cargando foto…";
@@ -100,8 +100,16 @@ async function load(src, selected) {
 
     image = next;
     if (selected) change = true;
-    el("profile-zoom").value = 1;
-    position = { x: 50, y: 50 };
+    if (config && Number.isFinite(Number(config.zoom))) {
+      el("profile-zoom").value = Math.max(1, Math.min(4, Number(config.zoom)));
+      position = {
+        x: Math.max(0, Math.min(100, Number(config.x))),
+        y: Math.max(0, Math.min(100, Number(config.y))),
+      };
+    } else {
+      el("profile-zoom").value = 1;
+      position = { x: 50, y: 50 };
+    }
     updateZoomLabel();
     el("profile-status").textContent =
       "Arrastra la imagen para ajustar el encuadre.";
@@ -132,8 +140,8 @@ export function openPhotoEditor(user) {
   controls();
   draw();
 
-  if (user.foto_original) load(user.foto_original, false);
-  else if (user.foto) load(user.foto, false);
+  if (user.foto_original) load(user.foto_original, false, user.foto_config);
+  else if (user.foto) load(user.foto, false, user.foto_config);
 }
 
 export function photoPayload() {
@@ -146,6 +154,15 @@ export function photoPayload() {
         ? null
         : el("profile-preview").toDataURL("image/png"),
     ...(change !== null && originalData ? { foto_original: originalData } : {}),
+    ...(change !== null && image
+      ? {
+          foto_config: {
+            zoom: zoom(),
+            x: Number(position.x.toFixed(4)),
+            y: Number(position.y.toFixed(4)),
+          },
+        }
+      : {}),
   };
 }
 
