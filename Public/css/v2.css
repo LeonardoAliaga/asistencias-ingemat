@@ -1994,31 +1994,11 @@ body[data-account-role="docente"] .btn-delete-seccion {
   inset: 0;
   z-index: 2;
   pointer-events: none;
-  background:
-    radial-gradient(
-      circle at center,
-      transparent 0,
-      transparent calc(min(44%, 44%) - 1px),
-      rgb(9 27 48 / 54%) calc(min(44%, 44%) + 1px),
-      rgb(9 27 48 / 54%) 100%
-    );
-}
-
-.profile-cropper-stage::before {
-  content: "";
-  position: absolute;
-  z-index: 3;
-  width: min(88%, 88%);
-  aspect-ratio: 1;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  border: 2px solid rgb(255 255 255 / 92%);
+  border: 2px solid rgb(255 255 255 / 94%);
   border-radius: 50%;
   box-shadow:
-    0 0 0 1px rgb(10 34 64 / 25%),
-    0 12px 28px rgb(10 34 64 / 12%);
-  pointer-events: none;
+    inset 0 0 0 9999px rgb(9 27 48 / 54%),
+    0 0 0 1px rgb(10 34 64 / 25%);
 }
 
 .profile-cropper-stage-badge {
