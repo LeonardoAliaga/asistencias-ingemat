@@ -453,7 +453,8 @@ router.put("/:codigo", async (req, res) => {
             .run(nuevoCodigo, version, photo, originalPhoto, JSON.stringify(photoConfig));
         } else {
           db.prepare(`INSERT INTO profile_photos(codigo,version,image,crop_config) VALUES(?,?,?,?)
-            ON CONFLICT(codigo) DO UPDATE SET version=excluded.version,image=excluded.image,crop_config=excluded.crop_config`)
+            ON CONFLICT(codigo) DO UPDATE SET version=excluded.version,image=excluded.image,crop_config=excluded.crop_config,
+              original_image=profile_photos.original_image`)
             .run(nuevoCodigo, version, photo, JSON.stringify(photoConfig));
         }
       }
