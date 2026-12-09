@@ -48,7 +48,7 @@ Para la primera cuenta define `ADMIN_INITIAL_PASSWORD` con al menos 12 caractere
 npm start
 ```
 
-Abre `http://localhost:3001/admin`. La página pública y la recepción están en `/`. Para registrar ingresos, inicia sesión en `/admin` con una cuenta de administración o recepción y abre Asistencias en el mismo navegador.
+Abre `http://localhost:3001/` y elige **Asistencia** o **Préstamos** en la barra de navegación. Inicia sesión con una cuenta de Administración o Recepción. En el móvil también puedes elegir **Escanear carné**. Desde el panel en `/admin`, **Abrir asistencia** te lleva a esa sección de la página principal.
 
 No es necesario ejecutar Node, el navegador o `start.bat` como administrador del sistema operativo. El script inicia únicamente el proceso `ingemat` y no elimina otros procesos de PM2. Para un servidor con PM2:
 

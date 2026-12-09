@@ -23,7 +23,7 @@
   "type": "commonjs",
   "dependencies": {
     "@napi-rs/canvas": "^1.1.0",
-    "better-sqlite3": "^13.0.3",
+    "better-sqlite3": "12.11.1",
     "bootstrap-icons": "^1.13.2",
     "csv-parse": "^7.0.3",
     "dompurify": "^3.4.17",
@@ -62,6 +62,6 @@
     "prettier": "^3.9.10"
   },
   "optionalDependencies": {
-    "@whiskeysockets/baileys": "7.0.0-rc14"
+    "@whiskeysockets/baileys": "7.1.1"
   }
 }

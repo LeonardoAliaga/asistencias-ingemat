@@ -312,52 +312,108 @@ test("legacy user and library forms still save once after repeated navigation", 
     "Física: edición corregida",
   );
 });
-test("Recepción registra asistencia desde búsqueda inteligente por nombre o código", async ({ page }) => {
+test("Recepción registra asistencia desde búsqueda inteligente por nombre o código", async ({
+  page,
+}) => {
   await login(page, "recepcion");
-  await page.goto("/");
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await page.evaluate(() => {
+    window.homeDocument = true;
+  });
+  await page.getByRole("button", { name: "Imagen siguiente" }).click();
+  const gallery = page.locator(".site-gallery");
+  const photo = await page.locator("#gallery-image").getAttribute("src");
+  const galleryPosition = await gallery.boundingBox();
   await page.click("#btn-asistencias");
-  const toggle=page.locator("#reception-search-toggle");
-  const panel=page.locator("#reception-search-panel");
-  await expect(panel).toBeHidden();
-  const studentsResponse = page.waitForResponse(r => r.url().endsWith("/api/v2/attendance/students"));
-  await toggle.click();
+  await expect(page).toHaveURL(/\/#asistencia$/);
+  await expect(page.locator("#home-intro")).toBeHidden();
+  await expect(page.locator("#btn-asistencias")).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  await expect(page.locator("#ciclos")).toBeVisible();
+  await expect(gallery).toBeVisible();
+  await expect(page.locator("#gallery-image")).toHaveAttribute("src", photo);
+  expect((await gallery.boundingBox()).x).toBe(galleryPosition.x);
+  expect(galleryPosition.x + galleryPosition.width).toBeLessThan(
+    (await page.locator("#reception-screen").boundingBox()).x,
+  );
+  await expect(page.locator("#method-camara")).toBeHidden();
+  const codeTab = page.getByRole("tab", { name: "Código", exact: true });
+  const studentTab = page.getByRole("tab", { name: "Buscar alumno" });
+  const search = page.getByRole("combobox", {
+    name: "Nombre, apellido o código",
+  });
+  await expect(search).toBeHidden();
+  const studentsResponse = page.waitForResponse((r) =>
+    r.url().endsWith("/api/v2/attendance/students"),
+  );
+  await codeTab.press("ArrowRight");
+  await expect(studentTab).toBeFocused();
+  await expect(studentTab).toHaveAttribute("aria-selected", "true");
   const studentsRead = await studentsResponse;
   expect(studentsRead.status()).toBe(200);
-  expect((await studentsRead.json()).some(s => s.codigo === "DEMO003")).toBe(true);
-  await expect(panel).toBeVisible();
-  await expect(toggle).toHaveAttribute("data-ready", "true");
-  const search=page.locator("#reception-student-search");
+  expect((await studentsRead.json()).some((s) => s.codigo === "DEMO003")).toBe(
+    true,
+  );
   await search.fill("fernandez maria");
-  await expect(page.locator('#reception-student-results [data-code="DEMO003"]')).toBeVisible();
-  await page.locator('#reception-student-results [data-code="DEMO003"]').click();
-  const register=page.locator("#reception-register-student");
+  const suggestion = page.getByRole("option", { name: /FERNÁNDEZ.*DEMO003/ });
+  await expect(suggestion).toBeVisible();
+  await suggestion.click();
+  const register = page.locator("#reception-register-student");
   await expect(register).toBeEnabled();
   await expect(page.locator("#reception-student-code")).toHaveValue("DEMO003");
   await search.fill("no existe");
   await expect(register).toBeDisabled();
+  await expect(page.locator("#reception-student-selected")).toContainText(
+    "No hay estudiantes",
+  );
   await search.fill("DEMO003");
+  await search.press("ArrowDown");
+  await expect(suggestion).toHaveAttribute("aria-selected", "true");
+  await search.press("Escape");
+  await expect(search).toBeFocused();
+  await expect(search).toHaveAttribute("aria-expanded", "false");
   await search.press("ArrowDown");
   await search.press("Enter");
   await expect(register).toBeEnabled();
-  let requestData=null;
+  let requestData;
   await page.route("**/api/registrar", (r) => {
-    requestData=r.request().postDataJSON();
-    return r.fulfill({ json: {
-      exito:true,rol:"estudiante",ciclo:"ANUAL",turno:"tarde",
-      nombre:"FERNÁNDEZ DE LA CRUZ MARÍA FERNANDA",hora:"10:00",estado:"puntual",
-    } });
+    requestData = r.request().postDataJSON();
+    return r.fulfill({
+      json: {
+        exito: true,
+        rol: "estudiante",
+        ciclo: "ANUAL",
+        turno: "tarde",
+        nombre: "FERNÁNDEZ DE LA CRUZ MARÍA FERNANDA",
+        hora: "10:00",
+        estado: "puntual",
+      },
+    });
   });
   await register.click();
-  expect(requestData).toEqual({codigo:"DEMO003"});
-  await expect(page.locator("#resultado")).toContainText("registrado");
+  await expect(page.locator("#resultado")).toContainText(
+    "Asistencia registrada",
+  );
+  expect(requestData).toEqual({ codigo: "DEMO003" });
   await expect(search).toHaveValue("");
+  await expect(search).toBeFocused();
   await expect(register).toBeDisabled();
-  await toggle.click();
-  await expect(panel).toBeHidden();
-  await expect(page.locator("#codigo")).toBeFocused();
+  await studentTab.press("Home");
+  await expect(codeTab).toBeFocused();
+  await expect(page.locator("#codigo")).toBeVisible();
+  await page.locator("#btn-inicio").click();
+  await expect(
+    page.getByRole("heading", { name: "Contigo hasta tu ingreso." }),
+  ).toBeVisible();
+  await expect(page.locator("#reception-screen")).toBeHidden();
+  expect(await page.evaluate(() => window.homeDocument)).toBe(true);
+  await page.goBack();
+  await expect(page.locator("#codigo")).toBeVisible();
 });
 
-test("public library explains account access without reception pairing", async ({
+test("public library returns to the loan form after reception login", async ({
   page,
 }) => {
   const errors = [];
@@ -365,11 +421,423 @@ test("public library explains account access without reception pairing", async (
   await page.route("https://www.google.com/**", (route) => route.abort());
   await page.goto("/", { waitUntil: "domcontentloaded" });
   await page.click("#btn-prestamo-libros");
-  await expect(page.locator(".box-header")).toContainText(
-    "Una cuenta de recepción",
+  await expect(page).toHaveURL(/\/#prestamos$/);
+  await expect(page.locator("#station-access")).toContainText(
+    "Usa una cuenta autorizada",
   );
+  await expect(page.locator("#loan-form")).toBeHidden();
   await expect(page.locator("#kiosk-status, #kiosk-pair-form")).toHaveCount(0);
+  await page.getByRole("link", { name: "Iniciar sesión" }).click();
+  await page.getByLabel("Usuario").fill("recepcion");
+  await page.getByLabel("Contraseña").fill("Browser-test-only-2026");
+  await page.getByRole("button", { name: "Iniciar sesión" }).click();
+  await expect(page).toHaveURL(/\/#prestamos$/);
+  const book = page.getByRole("combobox", { name: "Libro" });
+  const borrower = page.getByLabel("Código del estudiante");
+  await book.fill("editorial de demostracion");
+  await expect(page.getByRole("option", { name: /MAT-001/ })).toBeVisible();
+  await book.press("ArrowDown");
+  await book.press("Enter");
+  await expect(book).toHaveValue("MAT-001");
+  await expect(borrower).toBeFocused();
+  await borrower.fill("demo001");
+  await borrower.press("Enter");
+  await expect(page.locator("#resultado-prestamo")).toContainText(
+    "Préstamo registrado",
+  );
+  await expect(page.locator("#resultado-prestamo")).toContainText(
+    "ALUMNO ANA DEMO",
+  );
+  await expect(book).toHaveValue("");
+  await expect(book).toBeFocused();
   expect(errors).toEqual([]);
+});
+
+test("reception reflows at 320px, reports errors and honors reduced motion", async ({
+  page,
+}) => {
+  await login(page, "recepcion");
+  await page.setViewportSize({ width: 320, height: 760 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/recepcion");
+  await expect(page).toHaveURL(/\/#asistencia$/);
+  const code = page.getByRole("textbox", { name: "Código del carné" });
+  const register = page.getByRole("button", { name: "Registrar asistencia" });
+  await expect(code).toBeVisible();
+  expect(await page.locator("header img").getAttribute("src")).toBe(
+    "/img/logo-examen.png",
+  );
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    320,
+  );
+  expect((await register.boundingBox()).height).toBeGreaterThanOrEqual(44);
+  await register.click();
+  await expect(code).toBeFocused();
+  await expect(code).toHaveAttribute("aria-invalid", "true");
+  await expect(code).toHaveAccessibleDescription(/Ingresa el código del carné/);
+  await code.fill("demo003");
+  await code.press("Enter");
+  const feedback = page.locator("#resultado");
+  await expect(feedback).toContainText("Ya existe un registro");
+  await expect(feedback).toHaveAttribute("role", "status");
+  await expect(code).toHaveValue("demo003");
+  await expect(code).toBeFocused();
+  const animation = await feedback
+    .locator(".station-result-content")
+    .evaluate((element) => getComputedStyle(element).animationName);
+  expect(animation).toBe("none");
+  const audit = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
+    .analyze();
+  expect(audit.violations.map(({ id }) => id)).toEqual([]);
+});
+
+test("public navbar and hero fill the viewport from mobile to ultrawide", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.route("https://www.google.com/**", (route) => route.abort());
+  await page.goto("/");
+  for (const [width, height] of [
+    [320, 900],
+    [375, 667],
+    [390, 844],
+    [760, 1024],
+    [950, 900],
+    [951, 768],
+    [1280, 720],
+    [1440, 900],
+    [1440, 1080],
+    [2560, 1080],
+  ]) {
+    await page.setViewportSize({ width, height });
+    const header = await page.locator("#navbar").boundingBox();
+    const hero = await page.locator("#inicio").boundingBox();
+    expect(hero.y).toBe(header.y + header.height);
+    expect(hero.height).toBe(height - header.height);
+    expect((await page.locator("#ciclos").boundingBox()).y).toBe(height);
+    const logo = await page.locator("#navbar .site-brand").boundingBox();
+    const actions = await page.locator(".site-header-actions").boundingBox();
+    const gallery = await page.locator(".site-gallery").boundingBox();
+    const motion = await page.locator("#hero-motion-toggle").boundingBox();
+    const right = actions.x + actions.width;
+    expect(gallery.x).toBeCloseTo(logo.x, 1);
+    expect(motion.x + motion.width).toBeCloseTo(right, 1);
+    expect(right - logo.x).toBeLessThanOrEqual(1200);
+    for (const selector of [
+      ".site-header-inner",
+      ".site-hero-background",
+      ".site-hero-inner",
+      ".site-hero-controls",
+    ]) {
+      const box = await page.locator(selector).boundingBox();
+      expect(box.x, selector).toBe(0);
+      expect(box.width, selector).toBe(width);
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+      width,
+    );
+  }
+  await page.setViewportSize({ width: 320, height: 480 });
+  const hero = await page.locator("#inicio").boundingBox();
+  const gallery = await page.locator(".site-gallery").boundingBox();
+  const controls = await page.locator(".site-hero-controls").boundingBox();
+  expect(hero.y + hero.height).toBeGreaterThan(480);
+  expect(gallery.y + gallery.height).toBeLessThanOrEqual(controls.y);
+  expect(controls.y + controls.height).toBe(hero.y + hero.height);
+  expect((await page.locator("#ciclos").boundingBox()).y).toBe(
+    hero.y + hero.height,
+  );
+});
+
+test("homepage presents published cycles, manual gallery and accessible content at 320px", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 820 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.route("https://www.google.com/**", (route) => route.abort());
+  await page.route("**/api/carousel", (route) =>
+    route.fulfill({
+      json: {
+        exito: true,
+        images: ["Ingresantes2.png", "Ingresantes3.png", "Ingresantes4.png"],
+      },
+    }),
+  );
+  await page.route("**/api/ciclos-visual", (route) =>
+    route.fulfill({
+      json: {
+        exito: true,
+        ciclos: [
+          {
+            titulo: "Semestral",
+            orden: 2,
+            published: true,
+            price: "250",
+            beneficios: ["Material de práctica"],
+          },
+          {
+            titulo: "Anual",
+            orden: 1,
+            published: true,
+            priceHistory: [
+              { price: 400, to: "2026-06-01" },
+              { price: 350, to: null },
+            ],
+          },
+          { titulo: "Borrador privado", orden: 0, published: false },
+        ],
+      },
+    }),
+  );
+  await page.goto("/");
+  const heading = page.getByRole("heading", {
+    name: "Contigo hasta tu ingreso.",
+  });
+  await expect(heading).toBeVisible();
+  await expect(page.locator(".site-header img")).toHaveAttribute(
+    "src",
+    "/img/logo-examen.png",
+  );
+  await expect(
+    page.getByRole("button", { name: "Reproducir animaciones" }),
+  ).toBeVisible();
+  const gallery = page.getByRole("group", {
+    name: "Ingresantes de la academia",
+  });
+  await expect(gallery.getByRole("button")).toHaveCount(2);
+  await expect(page.locator(".site-hero-background video[src]")).toHaveCount(0);
+  const previous = gallery.getByRole("button", { name: "Imagen anterior" });
+  const next = gallery.getByRole("button", { name: "Imagen siguiente" });
+  await previous.press("Enter");
+  await expect(gallery.getByRole("img")).toHaveAttribute(
+    "src",
+    /Ingresantes4\.png$/,
+  );
+  await next.press("Enter");
+  await expect(gallery.getByRole("status")).toContainText("Imagen 1 de 3");
+  await next.press("Enter");
+  await expect(gallery.getByRole("img")).toHaveAttribute(
+    "src",
+    /Ingresantes3\.png$/,
+  );
+  await page.getByRole("link", { name: "Ver ciclos" }).click();
+  await expect(page).toHaveURL(/\/#ciclos$/);
+  await expect(page.locator("#cycles-list h3")).toHaveText([
+    "Anual",
+    "Semestral",
+  ]);
+  await expect(page.locator(".ciclo-card").nth(0)).toContainText("Oferta");
+  await expect(page.locator(".ciclo-card").nth(1)).toContainText(/S\/\s*250/);
+  await expect(
+    page.getByRole("heading", { name: "Visítanos en SJL" }),
+  ).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    320,
+  );
+  expect(
+    await page
+      .locator(".site-hero-copy")
+      .evaluate((node) => getComputedStyle(node).animationName),
+  ).toBe("none");
+  const audit = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
+    .analyze();
+  expect(audit.violations.map(({ id }) => id)).toEqual([]);
+  const panel = page.getByRole("link", { name: "Panel", exact: true });
+  await expect(panel).toHaveAttribute("href", "/admin");
+  await expect(panel).toHaveCSS("background-color", "rgb(183, 33, 7)");
+  const getPalette = () =>
+    page.evaluate(() => {
+      const styles = getComputedStyle(document.body);
+      return [
+        styles.backgroundColor,
+        styles.color,
+        styles.getPropertyValue("--red").trim(),
+      ];
+    });
+  const homepagePalette = await getPalette();
+  await login(page, "recepcion");
+  expect(await getPalette()).toEqual(homepagePalette);
+});
+
+test("homepage rotates the gallery and plays all background clips to the end", async ({
+  page,
+}) => {
+  await page.route("https://www.google.com/**", (route) => route.abort());
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.addInitScript(() => {
+    window.heroPlayback = [];
+    for (const name of ["load", "playing", "ended"]) {
+      document.addEventListener(
+        name,
+        (event) => {
+          if (!event.target.matches?.(".site-hero-media")) return;
+          window.heroPlayback.push({
+            name,
+            source:
+              event.target.dataset.src || event.target.getAttribute("src"),
+            time: performance.now(),
+            duration: event.target.duration ?? 0,
+            position: event.target.currentTime ?? 0,
+          });
+        },
+        true,
+      );
+    }
+  });
+  await page.goto("/");
+  const videos = page.locator(".site-hero-background video");
+  const firstVideo = videos.first();
+  const galleryStatus = page.locator("#gallery-status");
+  const pause = page.getByRole("button", { name: "Pausar animaciones" });
+
+  await expect(videos).toHaveCount(3);
+  await expect(
+    page.locator(".site-hero-background video.is-visible"),
+  ).toHaveCount(0);
+  await expect(galleryStatus).toHaveText(/^Imagen 2 de /, {
+    timeout: 10000,
+  });
+
+  await expect(firstVideo).toHaveClass(/is-visible/, { timeout: 10000 });
+  await pause.click();
+  await expect(firstVideo).toHaveJSProperty("paused", true);
+  await expect(galleryStatus).toHaveAttribute("aria-live", "polite");
+  await page.getByRole("button", { name: "Reproducir animaciones" }).click();
+  await expect(galleryStatus).toHaveAttribute("aria-live", "off");
+
+  await expect
+    .poll(
+      () =>
+        page.evaluate(
+          () =>
+            window.heroPlayback.filter(({ name }) => name === "ended").length,
+        ),
+      { timeout: 18000 },
+    )
+    .toBe(3);
+  await expect(
+    page.locator(".site-hero-background video.is-visible"),
+  ).toHaveCount(0);
+  await expect(galleryStatus).not.toHaveText(/^Imagen 2 de /);
+  const playback = await page.evaluate(() => window.heroPlayback);
+  const photo = playback.find(({ name }) => name === "load");
+  const firstPlay = playback.find(({ name }) => name === "playing");
+  expect(firstPlay.time - photo.time).toBeGreaterThanOrEqual(4900);
+  const endings = playback.filter(({ name }) => name === "ended");
+  expect(endings.map(({ source }) => source)).toEqual([
+    "/img/portada/jornada-de-practica.mp4",
+    "/img/portada/encuentro-academico.mp4",
+    "/img/portada/aula-ingemat.mp4",
+  ]);
+  for (const ending of endings)
+    expect(ending.position).toBeCloseTo(ending.duration, 1);
+});
+
+test.describe("Recepción en móvil táctil", () => {
+  test.use({
+    hasTouch: true,
+    isMobile: true,
+    viewport: { width: 390, height: 844 },
+  });
+
+  test("reception camera loads on request and releases when changing methods", async ({
+    page,
+  }) => {
+    await login(page, "recepcion");
+    let libraryRequests = 0;
+    await page.route("**/vendor/html5-qrcode.min.js", (route) => {
+      libraryRequests++;
+      return route.fulfill({
+        contentType: "application/javascript",
+        body: `window.Html5Qrcode = class {
+          async start(config, options, onCode) {
+            window.readReceptionCode = onCode;
+            if (window.delayReceptionCamera)
+              await new Promise(resolve => { window.resolveReceptionCamera = resolve; });
+          }
+          async stop() {
+            window.receptionCameraStops = (window.receptionCameraStops || 0) + 1;
+          }
+          clear() {}
+        }`,
+      });
+    });
+    let reads = 0;
+    await page.route("**/api/registrar", (route) => {
+      reads++;
+      expect(route.request().postDataJSON()).toEqual({ codigo: "DOC001" });
+      return route.fulfill({
+        json: {
+          exito: true,
+          rol: "docente",
+          estado: "registrado",
+          nombre: "PROFESOR DEMO CARLOS",
+          hora: "10:00",
+        },
+      });
+    });
+    await page.goto("/");
+    await page.locator("#navbar-toggle").click();
+    await expect(page.locator("#btn-scan")).toBeVisible();
+    await page.locator("#btn-scan").click();
+    await expect(page).toHaveURL(/\/#camara$/);
+    const start = page.getByRole("button", { name: "Activar cámara" });
+    await expect(start).toBeVisible();
+    expect(libraryRequests).toBe(0);
+    await start.click();
+    await expect(page.locator("#camera-status")).toContainText("Cámara activa");
+    await page.evaluate(() => {
+      window.readReceptionCode("doc001");
+      window.readReceptionCode("doc001");
+    });
+    await expect(page.locator("#resultado")).toContainText(
+      "PROFESOR DEMO CARLOS",
+    );
+    await page
+      .getByRole("button", { name: "Asistencia registrada. Ver resultado" })
+      .click();
+    await expect(page.locator("#attendance-result-heading")).toBeFocused();
+    await page.evaluate(() => window.readReceptionCode("doc001"));
+    await page.getByRole("tab", { name: "Código", exact: true }).click();
+    await expect(page.locator("#codigo")).toBeVisible();
+    await expect
+      .poll(() => page.evaluate(() => window.receptionCameraStops))
+      .toBe(1);
+    await page.evaluate(() => {
+      window.delayReceptionCamera = true;
+    });
+    await page.getByRole("tab", { name: "Cámara" }).click();
+    await start.click();
+    await expect
+      .poll(() => page.evaluate(() => typeof window.resolveReceptionCamera))
+      .toBe("function");
+    await page.locator("#navbar-toggle").click();
+    await page.locator("#btn-prestamo-libros").click();
+    await expect(
+      page.getByRole("heading", { name: "Registrar préstamo" }),
+    ).toBeVisible();
+    expect(
+      await page.locator("#reader").evaluate((reader) => reader.clientWidth),
+    ).toBeGreaterThan(0);
+    await page.evaluate(() => window.resolveReceptionCamera());
+    await expect
+      .poll(() => page.evaluate(() => window.receptionCameraStops))
+      .toBe(2);
+    await page.locator("#navbar-toggle").click();
+    await page.locator("#btn-asistencias").click();
+    await page.evaluate(() =>
+      Object.defineProperty(window, "isSecureContext", { value: false }),
+    );
+    await page.getByRole("tab", { name: "Cámara" }).click();
+    await start.click();
+    await expect(page.locator("#camera-status")).toContainText("HTTPS");
+    await page.getByRole("button", { name: "Usar código" }).click();
+    await expect(page.locator("#codigo")).toBeVisible();
+    expect(reads).toBe(1);
+    expect(libraryRequests).toBe(1);
+  });
 });
 
 test("wizard validates area quotas, preserves step data and prepares a 120-question exam", async ({
@@ -1458,7 +1926,7 @@ test("custom template starts clean and confirms before discarding configuration"
 });
 
 for (const width of [390, 768, 950]) {
-  test(`reception menu opens, closes and navigates under CSP at ${width}px`, async ({
+  test(`public menu opens and reaches Asistencia under CSP at ${width}px`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: 844 });
@@ -1479,12 +1947,7 @@ for (const width of [390, 768, 950]) {
     await button.click();
     await expect(button).toHaveAttribute("aria-expanded", "true");
     await expect(menu).toBeVisible();
-    await page.click("#btn-asistencias");
-    await expect(page.locator("#codigo")).toBeVisible();
-    await expect(menu).toBeHidden();
     await button.focus();
-    await page.keyboard.press("Enter");
-    await expect(menu).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(menu).toBeHidden();
     await expect(button).toBeFocused();
@@ -1500,11 +1963,21 @@ for (const width of [390, 768, 950]) {
     await page.setViewportSize({ width, height: 844 });
     await expect(button).toHaveAttribute("aria-expanded", "false");
     await expect(menu).toBeHidden();
-    // The short landscape viewport must let reception reach the last link.
+    // The menu remains scrollable in a short landscape viewport.
     await page.setViewportSize({ width, height: 280 });
     await button.click();
     await page.locator('#navbar-menu a[href="#sobre-nosotros"]').click();
     await expect(menu).toBeHidden();
+    await button.click();
+    await expect(page.locator("#btn-scan")).toBeHidden();
+    await page.locator("#btn-asistencias").click();
+    await expect(menu).toBeHidden();
+    await expect(page).toHaveURL(/\/#asistencia$/);
+    await expect(
+      page.getByRole("heading", {
+        name: "Inicia sesión para registrar asistencia",
+      }),
+    ).toBeVisible();
     expect(violations).toEqual([]);
   });
 }
@@ -2448,7 +2921,8 @@ test("manual student search supports names, ignores accents and prevents arbitra
   await expect(page.locator("#v2-manual-student")).toHaveValue("DEMO001");
   await search.fill("identificador inexistente");
   await expect(page.locator("#v2-manual-student")).toHaveValue("");
-  await expect(page.locator("#v2-manual-student-results")).toContainText("No hay estudiantes");
+  await expect(page.locator("#v2-manual-student-selected")).toContainText("No hay estudiantes");
+  await expect(search).toHaveAttribute("aria-expanded", "false");
   await page.click("#v2-manual button[type=submit]");
   await expect(page.locator("#v2-message")).toContainText("Selecciona un estudiante");
 });

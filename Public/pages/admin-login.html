@@ -4,6 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Iniciar sesión · INGEMAT</title>
+    <link rel="stylesheet" href="/css/theme.css" />
     <link rel="stylesheet" href="/css/admin.css" />
     <script src="/vendor/purify.min.js"></script>
     <script src="/js/session.js"></script>
@@ -62,7 +63,14 @@
           const data = await res.json();
           if (!res.ok || !data.exito)
             throw new Error(data.mensaje || "No se pudo iniciar sesión.");
-          window.location.assign("/admin");
+          const openReception =
+            new URLSearchParams(window.location.search).get("destino") ===
+              "recepcion" && !data.mustChangePassword;
+          window.location.assign(
+            openReception
+              ? "/" + (window.location.hash || "#asistencia")
+              : "/admin",
+          );
         } catch (error) {
           message.textContent = error.message;
           message.hidden = false;
