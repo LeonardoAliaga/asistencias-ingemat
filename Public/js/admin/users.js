@@ -1050,7 +1050,7 @@ function initExportUI() {
         "bi-plus-circle",
         "export-add-all",
         () => {
-          matches.forEach((student) => bulkCardSelection.add(student.codigo));
+          cicloStudents.forEach((student) => bulkCardSelection.add(student.codigo));
           render();
         },
         `Añadir todos los alumnos visibles de ${ciclo}`,
