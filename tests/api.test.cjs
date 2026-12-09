@@ -1496,6 +1496,9 @@ test("profile photos are optional, private and follow the user across a code cha
   assert.equal((await admin(url,{...person,foto},"PUT")).status,200);
   const saved = await admin(url+"/foto");
   assert.equal(saved.headers.get("content-type"),"image/jpeg");
+  const reportWithPhoto = await admin("/api/evaluaciones/reporte-estudiante/FOTO01");
+  assert.equal(reportWithPhoto.status,200);
+  assert.match(reportWithPhoto.data.estudiante.foto, /^\/api\/usuarios\/FOTO01\/foto\?v=/);
   assert.equal((await guest(url+"/foto")).status,401);
   assert.equal((await admin(url,{...person,foto:"invalid"},"PUT")).status,400);
   assert.equal((await admin(url,{...person,codigo:"FOTO02"},"PUT")).status,200);
@@ -1504,4 +1507,7 @@ test("profile photos are optional, private and follow the user across a code cha
   assert.deepEqual((await admin(moved+"/foto")).buffer,saved.buffer);
   assert.equal((await admin(moved,{...person,codigo:"FOTO02",foto:null},"PUT")).status,200);
   assert.equal((await admin(moved+"/foto")).status,404);
+  const reportWithoutPhoto = await admin("/api/evaluaciones/reporte-estudiante/FOTO02");
+  assert.equal(reportWithoutPhoto.status,200);
+  assert.equal(reportWithoutPhoto.data.estudiante.foto, null);
 });

@@ -3162,6 +3162,15 @@ test("optional profile crop can be framed, saved and removed on mobile and deskt
   await row.getByRole("button", {name:/Carnet de/}).click();
   await expect(page.locator("#download-barcode")).toHaveAttribute("href", /^data:image\/png/);
   await page.locator("#close-barcode").click();
+  await navigate(page, "reports");
+  await page.fill("#reporte-student-search", "DEMO003");
+  await page.locator("#reporte-student-results [data-code=DEMO003]").click();
+  const reportAvatar = page.locator("#alumno-reporte-dashboard .student-avatar img.student-avatar-photo");
+  await expect(reportAvatar).toBeVisible();
+  expect(await reportAvatar.evaluate(async img => { await img.decode(); return img.naturalWidth; })).toBe(256);
+  expect(await reportAvatar.getAttribute("src")).toBe(roster.find(student => student.codigo === "DEMO003").foto);
+  await navigate(page, "people");
+  await page.fill("#people-search", "DEMO003");
   await page.setViewportSize({width:390,height:844});
   await open();
   await expect(page.locator("#profile-camera")).toBeVisible();
@@ -3171,6 +3180,11 @@ test("optional profile crop can be framed, saved and removed on mobile and deskt
   await page.locator("#profile-remove").click();
   await save();
   await expect(row.locator("img.person-photo")).toHaveCount(0);
+  await navigate(page, "reports");
+  await page.fill("#reporte-student-search", "DEMO003");
+  await page.locator("#reporte-student-results [data-code=DEMO003]").click();
+  await expect(page.locator("#alumno-reporte-dashboard .student-avatar img.student-avatar-photo")).toHaveCount(0);
+  await expect(page.locator("#alumno-reporte-dashboard .student-avatar i.bi-person")).toBeVisible();
 });
 
 test("carnets keep a uniform border across the batch and print at the original size", async ({ page }, info) => {
@@ -3189,8 +3203,8 @@ test("carnets keep a uniform border across the batch and print at the original s
   const matrices = [...pdf.toString("latin1").matchAll(/([\d.]+) 0 0 ([\d.]+) [\d.]+ [\d.]+ cm/g)];
   expect(matrices.length).toBeGreaterThan(1);
   for (const [,w,h] of matrices) {
-    expect(Number(w)*25.4/72).toBeCloseTo(54,2);
-    expect(Number(h)*25.4/72).toBeCloseTo(85.6,2);
+    expect(Number(w)*25.4/72).toBeCloseTo(57,2);
+    expect(Number(h)*25.4/72).toBeCloseTo(90.36,2);
   }
   const zip = await require("jszip").loadAsync(await download("#btn-descargar-zip", "carnets.zip"));
   const {createCanvas,loadImage} = require("@napi-rs/canvas");
@@ -3199,8 +3213,9 @@ test("carnets keep a uniform border across the batch and print at the original s
     expect([image.width,image.height]).toEqual([320,480]);
     const ctx = createCanvas(320,480).getContext("2d");
     ctx.drawImage(image,0,0);
-    expect([...ctx.getImageData(0,300,1,1).data]).toEqual([184,199,214,255]);
-    expect([...ctx.getImageData(1,300,1,1).data]).toEqual([238,243,249,255]);
+    expect([...ctx.getImageData(0,300,1,1).data]).toEqual([148,163,184,255]);
+    expect([...ctx.getImageData(1,150,1,1).data]).toEqual([255,255,255,255]);
+    expect([...ctx.getImageData(1,300,1,1).data]).toEqual([255,255,255,255]);
   }
 });
 

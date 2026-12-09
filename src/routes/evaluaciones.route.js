@@ -8,6 +8,7 @@ const router = express.Router();
 const v2 = require("../services/evaluations.service");
 const { businessDate } = require("../utils/time");
 const { AppError } = require("../utils/errors");
+const { photoUrl } = require("../services/profile-photo");
 const { randomUUID } = require("node:crypto");
 function ranks(rows) {
   let previous,
@@ -285,7 +286,9 @@ router.post("/:id/respuesta", (req, res) => {
 
     const codeUpper = String(codigoEstudiante).trim().toUpperCase();
     const usuario = db
-      .prepare("SELECT * FROM usuarios WHERE codigo = ?")
+      .prepare(
+        "SELECT u.*, p.version AS photo_version FROM usuarios u LEFT JOIN profile_photos p ON p.codigo = u.codigo WHERE u.codigo = ?",
+      )
       .get(codeUpper);
 
     if (!usuario) {
@@ -903,7 +906,9 @@ router.get("/reporte-estudiante/:codigo", (req, res) => {
     const codeUpper = String(codigo).trim().toUpperCase();
 
     const usuario = db
-      .prepare("SELECT * FROM usuarios WHERE codigo = ?")
+      .prepare(
+        "SELECT u.*, p.version AS photo_version FROM usuarios u LEFT JOIN profile_photos p ON p.codigo = u.codigo WHERE u.codigo = ?",
+      )
       .get(codeUpper);
     if (!usuario) {
       return res.status(404).json({
@@ -965,6 +970,10 @@ router.get("/reporte-estudiante/:codigo", (req, res) => {
         ciclo: usuario.ciclo || "N/A",
         turno: usuario.turno || "MAÑANA",
         rol: usuario.rol || "ESTUDIANTE",
+        foto:
+          !usuario.archived_at || req.session?.role === "admin"
+            ? photoUrl(usuario.codigo, usuario.photo_version)
+            : null,
       },
       historialEvaluaciones: evalRows,
       historialTareas: tareaRows,

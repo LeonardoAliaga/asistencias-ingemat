@@ -1137,13 +1137,15 @@ async function procesarDescarga(tipo) {
       pdfDoc = new jsPDF({ unit: "mm", format: "a4" });
     }
 
-    // Configuración PDF
-    const cardW_mm = 54;
-    const cardH_mm = 85.6;
-    const marginX = 18;
-    const marginY = 15;
-    const gapX = 10;
-    const gapY = 10;
+    // Configuración PDF (A4: 210x297 mm, 3x3 = 9 carnets por hoja, relación 54:85.6)
+    const pageW_mm = 210;
+    const pageH_mm = 297;
+    const cardW_mm = 57;
+    const cardH_mm = Number(((cardW_mm * 85.6) / 54).toFixed(2));
+    const gapX = 7;
+    const gapY = 6;
+    const marginX = (pageW_mm - (3 * cardW_mm + 2 * gapX)) / 2;
+    const marginY = (pageH_mm - (3 * cardH_mm + 2 * gapY)) / 2;
     let col = 0,
       row = 0;
 
@@ -1293,9 +1295,22 @@ function drawCard(canvas, user, logo, photo) {
   try {
     ctx.setTransform(scale, 0, 0, scale, 0, 0);
     const navy = "#102c50";
+    const ink = "#0f172a";
+    const slate = "#475569";
+    const rule = "#cbd5e1";
     function block(x, y, w, h, color) {
       ctx.fillStyle = color;
       ctx.fillRect(x, y, w, h);
+    }
+    function strokePill(x, y, w, h, r, strokeColor, lineWidth = 1.2) {
+      ctx.save();
+      ctx.beginPath();
+      if (typeof ctx.roundRect === "function") ctx.roundRect(x, y, w, h, r);
+      else ctx.rect(x, y, w, h);
+      ctx.strokeStyle = strokeColor;
+      ctx.lineWidth = lineWidth;
+      ctx.stroke();
+      ctx.restore();
     }
     function text(value, x, y, font, color, width, align = "left") {
       ctx.fillStyle = color;
@@ -1305,45 +1320,54 @@ function drawCard(canvas, user, logo, photo) {
       ctx.fillText(value, x, y, width);
     }
 
+    // Fondo blanco limpio en toda la tarjeta para impresión nítida en color o blanco y negro.
     block(0, 0, CARD_WIDTH, CARD_HEIGHT, "#ffffff");
-    if (logo) ctx.drawImage(logo, 19, 14, 133, 133 * logo.naturalHeight / logo.naturalWidth);
+    if (logo) ctx.drawImage(logo, 18, 14, 132, 132 * logo.naturalHeight / logo.naturalWidth);
     else text("INGEMAT", 20, 43, "bold 24px Arial", navy, 140);
-    text("CARNET", 300, 36, "bold 14px Arial", navy, 112, "right");
-    text("ACADÉMICO", 300, 54, "12px Arial", "#50657b", 112, "right");
+    text("CARNET", 300, 35, "bold 14px Arial", navy, 112, "right");
+    text("ACADÉMICO", 300, 53, "11.5px Arial", slate, 112, "right");
 
-    block(1, 86, 318, 157, navy);
-    block(1, 86, 56, 4, "#ce323b");
-    text(user.rol === "docente" ? "DOCENTE" : "ESTUDIANTE", 20, 115,
-      "bold 12px Arial", "#c7d8ef", 145);
+    block(18, 84, 284, 1, rule);
+    block(18, 83, 52, 3, "#ce323b");
+
+    const teacher = user.rol === "docente";
+    const roleLabel = teacher ? "DOCENTE" : "ESTUDIANTE";
+    strokePill(20, 102, teacher ? 76 : 96, 22, 11, navy, 1.2);
+    text(roleLabel, teacher ? 58 : 68, 113, "bold 10.5px Arial", navy, 88, "center");
     if (photo) {
       ctx.save();
       ctx.beginPath();
-      ctx.arc(270, 133, 31, 0, Math.PI * 2);
+      ctx.arc(268, 132, 28, 0, Math.PI * 2);
       ctx.fillStyle = "#ffffff";
       ctx.fill();
-      ctx.beginPath();
-      ctx.arc(270, 133, 28, 0, Math.PI * 2);
       ctx.clip();
-      ctx.drawImage(photo, 242, 105, 56, 56);
+      ctx.drawImage(photo, 240, 104, 56, 56);
+      ctx.restore();
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(268, 132, 28.5, 0, Math.PI * 2);
+      ctx.strokeStyle = navy;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
       ctx.restore();
     }
     const surname = (user.apellido || "").toUpperCase();
     const names = (user.nombre || "").toUpperCase();
     // Reserve the entire width below the portrait for compound surnames.
-    text(surname || names, 20, 182, "bold 26px Arial", "#ffffff", 280);
-    text(surname ? names : "", 20, 216, "20px Arial", "#e5edf8", 280);
+    text(surname || names, 20, 182, "bold 25px Arial", ink, 280);
+    text(surname ? names : "", 20, 215, "bold 18px Arial", "#334155", 280);
 
-    block(1, 243, 318, 74, "#eef3f9");
-    const teacher = user.rol === "docente";
-    text(teacher ? "CARGO" : "CICLO", 20, 265, "bold 11px Arial", "#48627f", 175);
-    text(teacher ? "Docente" : user.ciclo || "—", 20, 291, "bold 17px Arial", navy, teacher ? 280 : 168);
+    block(18, 244, 284, 1, rule);
+    block(18, 314, 284, 1, rule);
+    text(teacher ? "CARGO" : "CICLO", 20, 265, "bold 10.5px Arial", slate, 175);
+    text(teacher ? "Docente" : user.ciclo || "—", 20, 291, "bold 17px Arial", ink, teacher ? 280 : 168);
     if (!teacher) {
-      block(203, 258, 1, 44, "#cdd9e6");
-      text("TURNO", 219, 265, "bold 11px Arial", "#48627f", 82);
-      text(user.turno || "—", 219, 291, "bold 17px Arial", navy, 82);
+      block(203, 256, 1, 46, rule);
+      text("TURNO", 219, 265, "bold 10.5px Arial", slate, 82);
+      text(user.turno || "—", 219, 291, "bold 17px Arial", ink, 82);
     }
 
-    text("CÓDIGO DE IDENTIFICACIÓN", 160, 342, "bold 11px Arial", "#48627f", 280, "center");
+    text("CÓDIGO DE IDENTIFICACIÓN", 160, 340, "bold 10.5px Arial", slate, 280, "center");
     const barcode = {};
     JsBarcode(barcode, user.codigo, { format: "CODE128", displayValue: false });
     const bits = barcode.encodings.map(part => part.data).join("");
@@ -1353,11 +1377,11 @@ function drawCard(canvas, user, logo, photo) {
     for (const run of bits.matchAll(/1+/g)) {
       const left = Math.round(start + run.index * module);
       const right = Math.round(start + (run.index + run[0].length) * module);
-      block(left / scale, 362, (right - left) / scale, 62, "#101010");
+      block(left / scale, 358, (right - left) / scale, 64, "#000000");
     }
-    text(user.codigo, 160, 449, "bold 18px monospace", navy, 282, "center");
+    text(user.codigo, 160, 447, "bold 18px monospace", ink, 282, "center");
     // An opaque, explicit trim outline is identical for every card in a reused canvas.
-    ctx.strokeStyle = "#b8c7d6";
+    ctx.strokeStyle = "#94a3b8";
     ctx.lineWidth = 1;
     ctx.strokeRect(0.5, 0.5, CARD_WIDTH - 1, CARD_HEIGHT - 1);
   } finally {

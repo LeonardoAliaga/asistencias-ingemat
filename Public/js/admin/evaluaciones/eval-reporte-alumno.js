@@ -1038,12 +1038,26 @@ export function renderDashboardEstudiante(
       `<span class="v2-badge ${info.entregado ? "good" : "warn"}">${escapeReport(info.label)}</span>`,
     ];
   });
+  const avatarHtml = est.foto
+    ? `<img class="student-avatar-photo" src="${escapeReport(est.foto)}" alt="" width="56" height="56">`
+    : `<i class="bi bi-person" aria-hidden="true"></i>`;
   container.className = "student-report stack";
   container.innerHTML = `
-    <div class="card student-profile"><div class="student-avatar"><i class="bi bi-person" aria-hidden="true"></i></div><div><h3>${escapeReport(est.nombre)}</h3><p>Código: ${escapeReport(est.codigo)} · Ciclo: ${escapeReport(est.ciclo)} · Turno: ${escapeReport(est.turno)}</p><p>${semanaLabel ? "Semana seleccionada" : "Periodo evaluado"}: ${escapeReport(range)}</p></div></div>
+    <div class="card student-profile"><div class="student-avatar">${avatarHtml}</div><div><h3>${escapeReport(est.nombre)}</h3><p>Código: ${escapeReport(est.codigo)} · Ciclo: ${escapeReport(est.ciclo)} · Turno: ${escapeReport(est.turno)}</p><p>${semanaLabel ? "Semana seleccionada" : "Periodo evaluado"}: ${escapeReport(range)}</p></div></div>
     <div class="student-metrics"><div class="stat-card"><strong>${evalHist.length}</strong><span>Evaluaciones rendidas</span></div><div class="stat-card"><strong>${delivered} / ${tareaHist.length}</strong><span>Tareas entregadas</span></div><div class="stat-card"><p>${escapeReport(range)}</p><span>Periodo de registros</span></div></div>
     <div class="card"><div class="card-heading"><h3>Evaluaciones y simulacros</h3></div>${examRows.length ? reportTable(["Evaluación", "Fecha", "Correctas", "Incorrectas", "En blanco", "Puntaje", "Puesto"], examRows) : '<p class="v2-empty">No hay evaluaciones en este periodo.</p>'}</div>
     <div class="card"><div class="card-heading"><h3>Tareas por curso</h3><button type="button" id="btn-card-copiar-tareas" class="button secondary"><i class="bi bi-clipboard" aria-hidden="true"></i> Copiar imagen</button></div>${taskRows.length ? reportTable(["Curso", "Semana / fecha", "Ciclo", "Calificación / estado"], taskRows) : '<p class="v2-empty">No hay tareas en este periodo.</p>'}</div>`;
+  const avatarEl = container.querySelector(".student-avatar");
+  const avatarImg = avatarEl?.querySelector("img.student-avatar-photo");
+  if (avatarImg) {
+    avatarImg.addEventListener(
+      "error",
+      () => {
+        avatarEl.innerHTML = '<i class="bi bi-person" aria-hidden="true"></i>';
+      },
+      { once: true },
+    );
+  }
   document.getElementById("btn-card-copiar-tareas").onclick = () =>
     copiarReporteTareasImagen(est, tareaHist, semanaLabel);
 }
