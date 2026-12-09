@@ -4,7 +4,7 @@ const db = require("../database/db");
 const { normalizarTexto, getCiclosData } = require("../utils/helpers");
 
 const router = express.Router();
-const { decodeCrop, photoUrl } = require("../services/profile-photo");
+const { decodeCrop, decodeOriginal, photoUrl, originalPhotoUrl } = require("../services/profile-photo");
 const { randomUUID } = require("node:crypto");
 const { requireAdmin } = require("../middleware/auth.middleware");
 const { audit } = require("../services/audit.service");
@@ -13,7 +13,7 @@ const { audit } = require("../services/audit.service");
 function readUsuarios(archived = false) {
   const rows = db
     .prepare(archived
-      ? "SELECT usuarios.*, p.version AS photo_version FROM usuarios LEFT JOIN profile_photos p USING(codigo) WHERE rol='estudiante' AND archived_at IS NOT NULL ORDER BY archived_at DESC,apellido,nombre"
+      ? "SELECT usuarios.*, p.version AS photo_version, p.original_image IS NOT NULL AS has_original_photo FROM usuarios LEFT JOIN profile_photos p USING(codigo) WHERE rol='estudiante' AND archived_at IS NOT NULL ORDER BY archived_at DESC,apellido,nombre"
       : "SELECT usuarios.*, p.version AS photo_version FROM usuarios LEFT JOIN profile_photos p USING(codigo) WHERE archived_at IS NULL ORDER BY apellido ASC, nombre ASC")
     .all();
   return rows.map((u) => {
@@ -35,6 +35,7 @@ function readUsuarios(archived = false) {
       apellido,
       nombre_completo,
       foto: photoUrl(u.codigo, u.photo_version),
+      foto_original: u.has_original_photo ? originalPhotoUrl(u.codigo, u.photo_version) : null,
       rol: u.rol,
       turno: u.turno || "",
       ciclo: u.ciclo || "",
@@ -67,6 +68,15 @@ router.get("/:codigo/foto", (req, res) => {
   res.set("Cache-Control", "private, no-store");
   if (!row) return res.sendStatus(404);
   res.type("image/jpeg").send(row.image);
+});
+
+router.get("/:codigo/foto/original", (req, res) => {
+  const row = db.prepare(`SELECT p.original_image FROM profile_photos p JOIN usuarios u USING(codigo)
+    WHERE codigo=? AND p.original_image IS NOT NULL AND (u.archived_at IS NULL OR ?='admin')`)
+    .get(req.params.codigo, req.session?.role || "");
+  res.set("Cache-Control", "private, no-store");
+  if (!row) return res.sendStatus(404);
+  res.type("image/jpeg").send(row.original_image);
 });
 
 // Archivar conserva historial académico y permite restaurar sin crear otro perfil.
@@ -281,6 +291,7 @@ router.put("/:codigo", async (req, res) => {
   }
 
   const photo = await decodeCrop(updatedUsuario.foto);
+  const originalPhoto = await decodeOriginal(updatedUsuario.foto_original);
   const userExistente = db
     .prepare("SELECT * FROM usuarios WHERE codigo = ?")
     .get(originalCodigo);
@@ -412,8 +423,18 @@ router.put("/:codigo", async (req, res) => {
         originalCodigo,
       );
       if (photo === null) db.prepare("DELETE FROM profile_photos WHERE codigo=?").run(nuevoCodigo);
-      else if (photo) db.prepare(`INSERT INTO profile_photos(codigo,version,image) VALUES(?,?,?)
-        ON CONFLICT(codigo) DO UPDATE SET version=excluded.version,image=excluded.image`).run(nuevoCodigo,randomUUID(),photo);
+      else if (photo) {
+        const version = randomUUID();
+        if (originalPhoto) {
+          db.prepare(`INSERT INTO profile_photos(codigo,version,image,original_image) VALUES(?,?,?,?)
+            ON CONFLICT(codigo) DO UPDATE SET version=excluded.version,image=excluded.image,original_image=excluded.original_image`)
+            .run(nuevoCodigo, version, photo, originalPhoto);
+        } else {
+          db.prepare(`INSERT INTO profile_photos(codigo,version,image) VALUES(?,?,?)
+            ON CONFLICT(codigo) DO UPDATE SET version=excluded.version,image=excluded.image`)
+            .run(nuevoCodigo, version, photo);
+        }
+      }
       if (hasGuardians) {
         const now = new Date().toISOString();
         for (const guardian of guardians) {
