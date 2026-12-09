@@ -3170,9 +3170,13 @@ test("optional profile crop can be framed, saved and removed on mobile and deskt
   const usersAfterFirstSave = await (await page.request.get("/api/usuarios")).json();
   const firstUser = usersAfterFirstSave.find(user => user.codigo === "DEMO003");
   expect(firstUser.foto_original).toMatch(/\/api\/usuarios\/DEMO003\/foto\/original/);
+  expect(firstUser.foto_config.zoom).toBeCloseTo(2, 5);
+  expect(firstUser.foto_config.x).toBeGreaterThan(50);
+  expect(firstUser.foto_config.y).toBeGreaterThan(50);
   const originalAfterFirstSave = await (await page.request.get(firstUser.foto_original)).body();
   await open();
   await expect(page.locator("#profile-status")).toContainText("Arrastra");
+  await expect(page.locator("#profile-zoom-value")).toHaveText("2×");
   await page.locator("#profile-zoom").fill("2.5");
   await save();
   const usersAfterSecondSave = await (await page.request.get("/api/usuarios")).json();
