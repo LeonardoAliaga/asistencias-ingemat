@@ -949,128 +949,427 @@ function initTurnoTabs() {
 }
 // --- LÓGICA DE EXPORTACIÓN (UI) ---
 
+let bulkCardSelection = new Set();
+
 function initExportUI() {
-  const selectGrupo = document.getElementById("export-select-grupo");
-  const selectTurno = document.getElementById("export-select-turno");
+  const directory = document.getElementById("export-directory-list");
+  const selectedList = document.getElementById("export-selected-list");
+  const search = document.getElementById("export-student-search");
+  const btnClear = document.getElementById("export-clear-selection");
   const btnPdf = document.getElementById("btn-descargar-pdf");
   const btnZip = document.getElementById("btn-descargar-zip");
-  const lblPdf = document.getElementById("pdf-count-label");
-  const lblZip = document.getElementById("zip-count-label");
 
-  if (!selectGrupo || !selectTurno) return;
+  if (!directory || !selectedList || !search || !btnPdf || !btnZip) return;
 
-  // 1. Llenar el select de grupos con los ciclos disponibles
-  while (selectGrupo.options.length > 2) {
-    selectGrupo.remove(2);
-  }
+  const students = allUserOptions.filter(
+    (user) => user.rol === "estudiante" && user.ciclo,
+  );
 
-  // Obtenemos ciclos únicos de allUserOptions
-  const ciclosSet = new Set();
-  allUserOptions.forEach((u) => {
-    if (u.ciclo && u.rol === "estudiante") ciclosSet.add(u.ciclo);
+  const validCodes = new Set(students.map((user) => user.codigo));
+  bulkCardSelection = new Set(
+    [...bulkCardSelection].filter((codigo) => validCodes.has(codigo)),
+  );
+
+  const normalize = (value) =>
+    String(value || "")
+      .normalize("NFD")
+      .replace(/[\\u0300-\\u036f]/g, "")
+      .toLowerCase()
+      .trim();
+
+  const fullName = (user) => getFullNameClient(user);
+  const cycleKey = (value) => String(value || "SIN CICLO").trim();
+
+  const byCycle = new Map();
+  students.forEach((student) => {
+    const ciclo = cycleKey(student.ciclo);
+    if (!byCycle.has(ciclo)) byCycle.set(ciclo, []);
+    byCycle.get(ciclo).push(student);
   });
 
-  Array.from(ciclosSet)
-    .sort()
-    .forEach((ciclo) => {
-      const opt = document.createElement("option");
-      opt.value = ciclo;
-      opt.textContent = `CICLO ${ciclo}`;
-      selectGrupo.appendChild(opt);
-    });
+  const cycles = [...byCycle.keys()].sort((a, b) =>
+    a.localeCompare(b, "es", { numeric: true }),
+  );
 
-  // 2. Evento cambio de grupo
-  selectGrupo.onchange = () => {
-    const grupo = selectGrupo.value;
+  for (const list of byCycle.values()) {
+    list.sort((a, b) =>
+      fullName(a).localeCompare(fullName(b), "es", { sensitivity: "base" }),
+    );
+  }
 
-    // Resetear turno a la opción por defecto (valor "")
-    selectTurno.value = "";
+  function selectedStudents() {
+    return students.filter((student) => bulkCardSelection.has(student.codigo));
+  }
 
-    if (grupo === "docentes") {
-      selectTurno.disabled = true;
-      actualizarBotonesExportacion("docentes", null);
-    } else if (grupo === "") {
-      selectTurno.disabled = true;
-      disableExportButtons();
-    } else {
-      // Es un ciclo, habilitar turno
-      selectTurno.disabled = false;
-      // CAMBIO: Ahora pasamos "" como turno para indicar "todos los del ciclo"
-      actualizarBotonesExportacion(grupo, "");
-    }
-  };
+  function makeButton(label, icon, className, handler, ariaLabel = label) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = className;
+    button.setAttribute("aria-label", ariaLabel);
+    button.innerHTML = `<i class="bi ${icon}" aria-hidden="true"></i><span>${label}</span>`;
+    button.addEventListener("click", handler);
+    return button;
+  }
 
-  // 3. Evento cambio de turno
-  selectTurno.onchange = () => {
-    const grupo = selectGrupo.value;
-    const turno = selectTurno.value;
+  function renderDirectory() {
+    const query = normalize(search.value);
+    directory.replaceChildren();
 
-    if (grupo) {
-      // Si turno es "" (opción por defecto), la función traerá a todos
-      actualizarBotonesExportacion(grupo, turno);
-    } else {
-      disableExportButtons();
-    }
-  };
+    let visibleStudents = 0;
+    let visibleCycles = 0;
 
-  // Helper para contar usuarios y habilitar botones
-  function actualizarBotonesExportacion(grupo, turno) {
-    let filtrados = [];
-
-    if (grupo === "docentes") {
-      filtrados = allUserOptions.filter((u) => u.rol === "docente");
-    } else {
-      // Es alumno
-      filtrados = allUserOptions.filter((u) => {
-        const esDelCiclo = u.rol === "estudiante" && u.ciclo === grupo;
-        // Si turno tiene valor, filtramos por él. Si es "" o null, aceptamos cualquiera.
-        const coincideTurno = turno ? u.turno === turno : true;
-        return esDelCiclo && coincideTurno;
+    for (const ciclo of cycles) {
+      const cicloStudents = byCycle.get(ciclo);
+      const matches = cicloStudents.filter((student) => {
+        if (!query) return true;
+        return normalize(
+          `${student.codigo} ${fullName(student)} ${student.turno || ""}`,
+        ).includes(query);
       });
-    }
 
-    const count = filtrados.length;
+      if (!matches.length) continue;
+      visibleCycles++;
+      visibleStudents += matches.length;
 
-    if (count > 0) {
-      btnPdf.disabled = false;
-      btnZip.disabled = false;
+      const item = document.createElement("section");
+      item.className = "export-cycle-item";
 
-      // Texto dinámico para el usuario
-      let extraInfo = "";
-      if (grupo !== "docentes") {
-        extraInfo = turno ? ` (${turno})` : " (Todos)";
+      const header = document.createElement("div");
+      header.className = "export-cycle-header";
+
+      const title = document.createElement("div");
+      title.className = "export-cycle-title";
+      const heading = document.createElement("strong");
+      heading.textContent = ciclo;
+      const meta = document.createElement("span");
+      meta.textContent = `${matches.length} alumno${matches.length === 1 ? "" : "s"}`;
+      title.append(heading, meta);
+
+      const addAll = makeButton(
+        "Añadir a todos",
+        "bi-plus-circle",
+        "export-add-all",
+        () => {
+          matches.forEach((student) => bulkCardSelection.add(student.codigo));
+          render();
+        },
+        `Añadir todos los alumnos visibles de ${ciclo}`,
+      );
+
+      const selectedInCycle = cicloStudents.filter((student) =>
+        bulkCardSelection.has(student.codigo),
+      ).length;
+      if (selectedInCycle === cicloStudents.length && cicloStudents.length) {
+        addAll.classList.add("is-complete");
+        addAll.querySelector("span").textContent = "Todos añadidos";
       }
 
-      lblPdf.textContent = `(${count} usuarios)${extraInfo}`;
-      lblZip.textContent = `(${count} imágenes)`;
+      header.append(title, addAll);
 
-      // Guardamos los datos para usarlos al hacer clic
-      btnPdf.dataset.filtroGrupo = grupo;
-      btnPdf.dataset.filtroTurno = turno || ""; // Guardamos vacío si es todos
-      btnZip.dataset.filtroGrupo = grupo;
-      btnZip.dataset.filtroTurno = turno || "";
-    } else {
-      disableExportButtons();
-      lblPdf.textContent = "(0 usuarios)";
-      lblZip.textContent = "(Sin resultados)";
+      const list = document.createElement("ul");
+      list.className = "export-student-list";
+
+      matches.forEach((student) => {
+        const row = document.createElement("li");
+        row.className = "export-student-row";
+        row.dataset.code = student.codigo;
+
+        const identity = document.createElement("div");
+        identity.className = "export-student-identity";
+
+        const name = document.createElement("strong");
+        name.textContent = fullName(student);
+        const details = document.createElement("span");
+        details.textContent = [student.codigo, student.turno].filter(Boolean).join(" · ");
+        identity.append(name, details);
+
+        const selected = bulkCardSelection.has(student.codigo);
+        const add = document.createElement("button");
+        add.type = "button";
+        add.className = `export-student-add${selected ? " is-selected" : ""}`;
+        add.setAttribute(
+          "aria-label",
+          selected ? `Quitar a ${fullName(student)}` : `Añadir a ${fullName(student)}`,
+        );
+        add.title = selected ? "Quitar de la selección" : "Añadir a la selección";
+        add.innerHTML = selected
+          ? '<i class="bi bi-check-lg" aria-hidden="true"></i>'
+          : '<i class="bi bi-plus-lg" aria-hidden="true"></i>';
+        add.addEventListener("click", () => {
+          if (bulkCardSelection.has(student.codigo))
+            bulkCardSelection.delete(student.codigo);
+          else bulkCardSelection.add(student.codigo);
+          render();
+        });
+
+        row.append(identity, add);
+        list.append(row);
+      });
+
+      item.append(header, list);
+      directory.append(item);
+    }
+
+    const status = document.getElementById("export-directory-status");
+    if (status) {
+      status.textContent = query
+        ? `${visibleStudents} coincidencia${visibleStudents === 1 ? "" : "s"} en ${visibleCycles} ciclo${visibleCycles === 1 ? "" : "s"}.`
+        : `${students.length} alumnos disponibles en ${cycles.length} ciclos.`;
+    }
+
+    if (!visibleStudents) {
+      const empty = document.createElement("div");
+      empty.className = "export-empty-state compact";
+      empty.innerHTML = '<i class="bi bi-search"></i><strong>No encontramos alumnos</strong><span>Prueba con otro nombre, apellido o código.</span>';
+      directory.append(empty);
     }
   }
 
-  function disableExportButtons() {
-    btnPdf.disabled = true;
-    btnZip.disabled = true;
-    lblPdf.textContent = "(Selecciona filtros)";
-    lblZip.textContent = "(Selecciona filtros)";
+  function renderSelected() {
+    selectedList.replaceChildren();
+    const selected = selectedStudents();
+
+    const count = document.getElementById("export-selected-count");
+    const countLabel = document.getElementById("export-selection-counter");
+    const status = document.getElementById("export-selected-status");
+    const pdfLabel = document.getElementById("pdf-count-label");
+    const zipLabel = document.getElementById("zip-count-label");
+
+    if (count) count.textContent = String(selected.length);
+    if (countLabel) countLabel.classList.toggle("has-selection", selected.length > 0);
+    if (status)
+      status.textContent = selected.length
+        ? `${selected.length} carnet${selected.length === 1 ? "" : "s"} listos para imprimir.`
+        : "Aún no has seleccionado alumnos.";
+    if (pdfLabel) pdfLabel.textContent = `${selected.length} carnet${selected.length === 1 ? "" : "s"}`;
+    if (zipLabel) zipLabel.textContent = `${selected.length} imagen${selected.length === 1 ? "" : "es"}`;
+
+    btnPdf.disabled = selected.length === 0;
+    btnZip.disabled = selected.length === 0;
+    btnClear.disabled = selected.length === 0;
+
+    if (!selected.length) {
+      const empty = document.createElement("div");
+      empty.className = "export-empty-state";
+      empty.innerHTML = '<i class="bi bi-person-check"></i><strong>Ningún carnet seleccionado</strong><span>Usa + en un alumno o «Añadir a todos» en un ciclo.</span>';
+      selectedList.append(empty);
+      return;
+    }
+
+    const selectedByCycle = new Map();
+    selected.forEach((student) => {
+      const ciclo = cycleKey(student.ciclo);
+      if (!selectedByCycle.has(ciclo)) selectedByCycle.set(ciclo, []);
+      selectedByCycle.get(ciclo).push(student);
+    });
+
+    [...selectedByCycle.keys()]
+      .sort((a, b) => a.localeCompare(b, "es", { numeric: true }))
+      .forEach((ciclo) => {
+        const group = document.createElement("section");
+        group.className = "export-selected-cycle";
+
+        const heading = document.createElement("h5");
+        heading.innerHTML = `<span>${ciclo}</span><small>${selectedByCycle.get(ciclo).length}</small>`;
+        group.append(heading);
+
+        const list = document.createElement("ul");
+        list.className = "export-selected-students";
+
+        selectedByCycle.get(ciclo).forEach((student) => {
+          const row = document.createElement("li");
+          row.className = "export-selected-student";
+
+          const identity = document.createElement("div");
+          identity.className = "export-student-identity";
+          const name = document.createElement("strong");
+          name.textContent = fullName(student);
+          const details = document.createElement("span");
+          details.textContent = [student.codigo, student.turno].filter(Boolean).join(" · ");
+          identity.append(name, details);
+
+          const remove = makeButton(
+            "Quitar",
+            "bi-x-lg",
+            "export-student-remove",
+            () => {
+              bulkCardSelection.delete(student.codigo);
+              render();
+            },
+            `Quitar a ${fullName(student)} de la selección`,
+          );
+
+          row.append(identity, remove);
+          list.append(row);
+        });
+
+        group.append(list);
+        selectedList.append(group);
+      });
   }
 
-  // 4. Listeners de los botones
-  btnPdf.onclick = function () {
-    procesarDescarga("pdf");
+  function render() {
+    renderDirectory();
+    renderSelected();
+  }
+
+  search.oninput = renderDirectory;
+  btnClear.onclick = () => {
+    bulkCardSelection.clear();
+    render();
   };
 
-  btnZip.onclick = function () {
-    procesarDescarga("zip");
-  };
+  btnPdf.onclick = () => procesarDescarga("pdf");
+  btnZip.onclick = () => procesarDescarga("zip");
+
+  render();
+}
+
+// ==========================================
+// FASE 2: LÓGICA DE EXPORTACIÓN MASIVA
+// ==========================================
+
+/**
+ * Función principal que orquesta la descarga.
+ */
+async function procesarDescarga(tipo) {
+  const btn =
+    tipo === "pdf"
+      ? document.getElementById("btn-descargar-pdf")
+      : document.getElementById("btn-descargar-zip");
+  if (!btn || btn.disabled) return;
+
+  const usuariosAProcesar = allUserOptions
+    .filter(
+      (user) =>
+        user.rol === "estudiante" && bulkCardSelection.has(user.codigo),
+    )
+    .sort((a, b) => {
+      const ciclo = String(a.ciclo || "").localeCompare(
+        String(b.ciclo || ""),
+        "es",
+        { numeric: true },
+      );
+      if (ciclo) return ciclo;
+      return getFullNameClient(a).localeCompare(getFullNameClient(b), "es", {
+        sensitivity: "base",
+      });
+    });
+
+  if (usuariosAProcesar.length === 0) {
+    alert("Selecciona al menos un alumno para exportar.");
+    return;
+  }
+
+  document.getElementById("export-progress-area").style.display = "block";
+  bloquearBotonesExport(true);
+
+  try {
+    actualizarProgreso(0, "Cargando recursos...");
+    const logoImg = await loadCardLogo();
+
+    let zip = null;
+    let pdfDoc = null;
+
+    if (tipo === "zip") {
+      // @ts-ignore
+      zip = new JSZip();
+    } else {
+      // @ts-ignore
+      const { jsPDF } = window.jspdf;
+      pdfDoc = new jsPDF({ unit: "mm", format: "a4" });
+    }
+
+    const pageW_mm = 210;
+    const pageH_mm = 297;
+    const cardW_mm = 57;
+    const cardH_mm = Number(((cardW_mm * 85.6) / 54).toFixed(2));
+    const gapX = 7;
+    const gapY = 6;
+    const marginX = (pageW_mm - (3 * cardW_mm + 2 * gapX)) / 2;
+    const marginY = (pageH_mm - (3 * cardH_mm + 2 * gapY)) / 2;
+    let col = 0,
+      row = 0;
+
+    const canvasTemp = document.createElement("canvas");
+    const resolution = tipo === "pdf" ? 3 : 1;
+    canvasTemp.width = CARD_WIDTH * resolution;
+    canvasTemp.height = CARD_HEIGHT * resolution;
+
+    const total = usuariosAProcesar.length;
+
+    for (let i = 0; i < total; i++) {
+      const usuario = usuariosAProcesar[i];
+
+      if (i % 5 === 0) {
+        actualizarProgreso(
+          Math.round((i / total) * 100),
+          `Procesando: ${usuario.nombre} (${i + 1}/${total})`,
+        );
+        await new Promise((r) => setTimeout(r, 0));
+      }
+
+      drawCard(canvasTemp, usuario, logoImg, await loadPortrait(usuario));
+      const imgData = canvasTemp.toDataURL("image/png");
+
+      if (tipo === "zip") {
+        const cleanName = getFullNameClient(usuario).replace(
+          /[^a-z0-9 ]/gi,
+          "_",
+        );
+        const fileName = `${usuario.codigo} - ${cleanName}.png`;
+        zip.file(fileName, imgData.split(",")[1], { base64: true });
+      } else {
+        const xPos = marginX + col * (cardW_mm + gapX);
+        const yPos = marginY + row * (cardH_mm + gapY);
+
+        pdfDoc.addImage(
+          imgData,
+          "PNG",
+          xPos,
+          yPos,
+          cardW_mm,
+          cardH_mm,
+          undefined,
+          "FAST",
+        );
+
+        col++;
+        if (col >= 3) {
+          col = 0;
+          row++;
+          if (row >= 3 && i < total - 1) {
+            pdfDoc.addPage();
+            col = 0;
+            row = 0;
+          }
+        }
+      }
+    }
+
+    actualizarProgreso(95, "Generando archivo final...");
+
+    const timestamp = new Date().toISOString().slice(0, 10);
+    const nombreArchivoBase = `Carnets_Seleccion_${usuariosAProcesar.length}_${timestamp}`;
+
+    if (tipo === "zip") {
+      const content = await zip.generateAsync({ type: "blob" });
+      downloadBlob(content, `${nombreArchivoBase}.zip`);
+    } else {
+      pdfDoc.save(`${nombreArchivoBase}.pdf`);
+    }
+
+    actualizarProgreso(100, "¡Listo!");
+    setTimeout(() => {
+      document.getElementById("export-progress-area").style.display = "none";
+      bloquearBotonesExport(false);
+    }, 2000);
+  } catch (err) {
+    console.error(err);
+    alert("Error: " + err.message);
+    bloquearBotonesExport(false);
+    document.getElementById("export-progress-area").style.display = "none";
+  }
 }
 
 // ==========================================
