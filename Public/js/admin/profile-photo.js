@@ -6,6 +6,7 @@ let loading = false;
 let generation = 0;
 let drag = null;
 let position = { x: 50, y: 50 };
+let originalData = undefined;
 
 function zoom() {
   return Number(el("profile-zoom").value);
@@ -130,7 +131,8 @@ export function openPhotoEditor(user) {
   controls();
   draw();
 
-  if (user.foto) load(user.foto, false);
+  if (user.foto_original) load(user.foto_original, false);
+  else if (user.foto) load(user.foto, false);
 }
 
 export function photoPayload() {
@@ -142,6 +144,7 @@ export function photoPayload() {
       change === null
         ? null
         : el("profile-preview").toDataURL("image/png"),
+    ...(change !== null && originalData ? { foto_original: originalData } : {}),
   };
 }
 
@@ -158,7 +161,28 @@ export function initPhotoEditor() {
         return;
       }
 
-      load(URL.createObjectURL(file), true);
+      const token = ++generation;
+      loading = true;
+      originalData = undefined;
+      el("profile-status").textContent = "Preparando foto…";
+      try {
+        const reader = new FileReader();
+        const dataUrl = await new Promise((resolve, reject) => {
+          reader.onload = () => resolve(reader.result);
+          reader.onerror = () => reject(reader.error);
+          reader.readAsDataURL(file);
+        });
+        if (token !== generation) return;
+        originalData = dataUrl;
+        await load(URL.createObjectURL(file), true);
+      } catch {
+        if (token === generation) {
+          loading = false;
+          el("profile-status").textContent =
+            "No se pudo preparar la imagen. Prueba con otra foto.";
+          controls();
+        }
+      }
     };
   }
 
@@ -167,6 +191,7 @@ export function initPhotoEditor() {
     loading = false;
     image = null;
     change = null;
+    originalData = undefined;
     drag = null;
     controls();
     draw();
