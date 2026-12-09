@@ -13,7 +13,7 @@ const { audit } = require("../services/audit.service");
 function readUsuarios(archived = false) {
   const rows = db
     .prepare(archived
-      ? "SELECT usuarios.*, p.version AS photo_version, p.original_image IS NOT NULL AS has_original_photo FROM usuarios LEFT JOIN profile_photos p USING(codigo) WHERE rol='estudiante' AND archived_at IS NOT NULL ORDER BY archived_at DESC,apellido,nombre"
+      ? "SELECT usuarios.*, p.version AS photo_version, p.original_image IS NOT NULL AS has_original_photo, p.crop_config AS photo_crop_config FROM usuarios LEFT JOIN profile_photos p USING(codigo) WHERE rol='estudiante' AND archived_at IS NOT NULL ORDER BY archived_at DESC,apellido,nombre"
       : "SELECT usuarios.*, p.version AS photo_version, p.original_image IS NOT NULL AS has_original_photo FROM usuarios LEFT JOIN profile_photos p USING(codigo) WHERE archived_at IS NULL ORDER BY apellido ASC, nombre ASC")
     .all();
   return rows.map((u) => {
@@ -36,6 +36,14 @@ function readUsuarios(archived = false) {
       nombre_completo,
       foto: photoUrl(u.codigo, u.photo_version),
       foto_original: u.has_original_photo ? originalPhotoUrl(u.codigo, u.photo_version) : null,
+      foto_config: (() => {
+        try {
+          const value = JSON.parse(u.photo_crop_config || "null");
+          return value && typeof value === "object" ? value : null;
+        } catch {
+          return null;
+        }
+      })(),
       rol: u.rol,
       turno: u.turno || "",
       ciclo: u.ciclo || "",
@@ -292,6 +300,20 @@ router.put("/:codigo", async (req, res) => {
 
   const photo = await decodeCrop(updatedUsuario.foto);
   const originalPhoto = await decodeOriginal(updatedUsuario.foto_original);
+  const photoConfig = updatedUsuario.foto_config && typeof updatedUsuario.foto_config === "object"
+    ? {
+        zoom: Number(updatedUsuario.foto_config.zoom),
+        x: Number(updatedUsuario.foto_config.x),
+        y: Number(updatedUsuario.foto_config.y),
+      }
+    : null;
+  if (
+    photoConfig &&
+    (!Number.isFinite(photoConfig.zoom) || photoConfig.zoom < 1 || photoConfig.zoom > 4 ||
+      !Number.isFinite(photoConfig.x) || photoConfig.x < 0 || photoConfig.x > 100 ||
+      !Number.isFinite(photoConfig.y) || photoConfig.y < 0 || photoConfig.y > 100)
+  )
+    return res.status(400).json({ exito: false, mensaje: "Configuración de encuadre inválida." });
   const userExistente = db
     .prepare("SELECT * FROM usuarios WHERE codigo = ?")
     .get(originalCodigo);
@@ -426,13 +448,13 @@ router.put("/:codigo", async (req, res) => {
       else if (photo) {
         const version = randomUUID();
         if (originalPhoto) {
-          db.prepare(`INSERT INTO profile_photos(codigo,version,image,original_image) VALUES(?,?,?,?)
-            ON CONFLICT(codigo) DO UPDATE SET version=excluded.version,image=excluded.image,original_image=excluded.original_image`)
-            .run(nuevoCodigo, version, photo, originalPhoto);
+          db.prepare(`INSERT INTO profile_photos(codigo,version,image,original_image,crop_config) VALUES(?,?,?,?,?)
+            ON CONFLICT(codigo) DO UPDATE SET version=excluded.version,image=excluded.image,original_image=excluded.original_image,crop_config=excluded.crop_config`)
+            .run(nuevoCodigo, version, photo, originalPhoto, JSON.stringify(photoConfig));
         } else {
-          db.prepare(`INSERT INTO profile_photos(codigo,version,image) VALUES(?,?,?)
-            ON CONFLICT(codigo) DO UPDATE SET version=excluded.version,image=excluded.image`)
-            .run(nuevoCodigo, version, photo);
+          db.prepare(`INSERT INTO profile_photos(codigo,version,image,crop_config) VALUES(?,?,?,?)
+            ON CONFLICT(codigo) DO UPDATE SET version=excluded.version,image=excluded.image,crop_config=excluded.crop_config`)
+            .run(nuevoCodigo, version, photo, JSON.stringify(photoConfig));
         }
       }
       if (hasGuardians) {
