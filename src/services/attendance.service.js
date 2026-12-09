@@ -1,3 +1,4 @@
+const { photoUrl } = require("./profile-photo");
 const { randomUUID } = require("node:crypto");
 const db = require("../database/db");
 const ExcelJS = require("exceljs");
@@ -100,6 +101,7 @@ function register(code, req, date = new Date()) {
   return {
     exito: true,
     nombre: record.name_snapshot,
+    foto: photoUrl(codigo, db.prepare("SELECT version FROM profile_photos WHERE codigo=?").get(codigo)?.version),
     hora: `${displayDate(day)} ${time}`,
     estado: record.status,
     ciclo: user.ciclo,
@@ -122,12 +124,14 @@ function list(day = businessDate(), cycle = "", shift = "") {
     throw new AppError("Selecciona un turno válido.");
   return db
     .prepare(
-      "SELECT * FROM attendance WHERE business_date=? AND (?='' OR UPPER(cycle_snapshot)=UPPER(?)) AND (?='' OR shift_snapshot=?) ORDER BY arrived_at DESC,name_snapshot",
+      "SELECT a.*, p.version AS photo_version FROM attendance a LEFT JOIN usuarios u ON u.uid=a.user_uid LEFT JOIN profile_photos p ON p.codigo=u.codigo AND u.archived_at IS NULL WHERE business_date=? AND (?='' OR UPPER(cycle_snapshot)=UPPER(?)) AND (?='' OR shift_snapshot=?) ORDER BY arrived_at DESC,name_snapshot",
     )
     .all(day, cycle, cycle, shift, shift)
     .map(row => {
       if (row.status === "justificada")
         row.status = row.arrival_time ? "tardanza_justificada" : "falta_justificada";
+      if (row.photo_version) row.foto = photoUrl(row.student_code, row.photo_version);
+      delete row.photo_version;
       return row;
     });
 }

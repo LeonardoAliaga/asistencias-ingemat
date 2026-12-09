@@ -65,6 +65,14 @@ export function mountManualStudentSearch({
       hidden.value = student.codigo;
       input.value = `${name} · ${student.codigo}`;
       summary.textContent = `Seleccionado: ${name} (${student.codigo})`;
+      if (student.foto) {
+        const photo = document.createElement("img");
+        photo.className = "person-photo";
+        photo.width = photo.height = 40;
+        photo.alt = "";
+        photo.src = student.foto;
+        summary.prepend(photo);
+      }
       notifyChange(student);
     },
   });

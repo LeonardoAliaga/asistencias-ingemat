@@ -1416,7 +1416,7 @@ async function loadAttendance() {
     ["Código", "Persona", "Ciclo / turno", "Hora", "Estado", "Acciones"],
     data.rows.map((r) => [
       esc(r.student_code),
-      esc(r.name_snapshot),
+      `${r.foto ? `<img loading="lazy" class="person-photo" src="${esc(r.foto)}" alt="">` : ""}${esc(r.name_snapshot)}`,
       `${esc(r.cycle_snapshot)} / ${esc(r.shift_snapshot)}`,
       `${esc(r.arrival_time || "—")} ${editable ? `<button type="button" class="v2-link" data-attendance-time="${esc(r.id)}" aria-label="Editar hora de ingreso de ${esc(r.name_snapshot)}" title="Editar hora de ingreso"><i class="bi bi-pencil" aria-hidden="true"></i></button>` : ""}`,
       attendanceStatusCell(r, editable),

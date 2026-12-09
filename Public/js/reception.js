@@ -86,7 +86,7 @@ function icon(name) {
 
 function renderResult(
   root,
-  { state, title, name, detail, facts = [], signIn },
+  { state, title, name, photo, detail, facts = [], signIn },
 ) {
   const icons = {
     pending: "bi-hourglass-split",
@@ -95,7 +95,13 @@ function renderResult(
   };
   const content = node("div", "station-result-content");
   const symbol = node("span", "station-result-icon");
-  symbol.append(icon(icons[state]));
+  if (photo) {
+    const img = node("img", "station-portrait");
+    img.alt = "";
+    img.onerror = () => symbol.replaceChildren(icon(icons[state]));
+    img.src = photo;
+    symbol.append(img);
+  } else symbol.append(icon(icons[state]));
   content.append(symbol, node("p", "station-result-title", title));
   if (name) content.append(node("p", "station-result-name", name));
   if (detail) content.append(node("p", "station-result-detail", detail));
@@ -178,6 +184,7 @@ async function recordAttendance(code, method) {
         state: "success",
         title: "Asistencia registrada",
         name: data.nombre,
+        photo: data.foto,
         detail: data.mensajeAdicional,
         facts: [
           ["Estado", status, tone],

@@ -1922,3 +1922,14 @@ body[data-account-role="docente"] .btn-delete-seccion {
     height: 48vh;
   }
 }
+
+.profile-tools { display:flex; align-items:center; gap:1rem; flex-wrap:wrap; }
+.profile-tools > div { min-width:0; flex:1 1 12rem; }
+.profile-tools input { max-width:100%; }
+#profile-preview { width:108px; height:108px; border-radius:50%; background:#edf2f8; touch-action:none; }
+.profile-tools .profile-camera { display:none; }
+@media (pointer:coarse), (max-width:700px) {
+  .profile-tools .profile-camera { display:block; }
+}
+.profile-editor [hidden] { display:none !important; }
+.person-photo { width:40px; height:40px; object-fit:cover; border-radius:50%; vertical-align:middle; margin-inline-end:8px; }

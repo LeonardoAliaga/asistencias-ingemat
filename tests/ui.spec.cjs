@@ -3139,3 +3139,36 @@ test("attendance edits one student's status, justification and arrival time", as
   await page.getByRole("button", { name: "Guardar hora" }).click();
   await expect(status).toHaveValue("tolerancia");
 });
+
+test("optional profile crop can be framed, saved and removed on mobile and desktop", async ({ page }) => {
+  await login(page);
+  await navigate(page, "people");
+  await page.fill("#people-search", "DEMO003");
+  const row = page.locator(".person-row:visible").filter({hasText:"DEMO003"}).first();
+  const open = () => row.getByRole("button",{name:/Editar a/}).click();
+  const save = () => page.locator('#form-editar button[type="submit"]').click();
+  await open();
+  await expect(page.locator("#profile-camera")).toBeHidden();
+  const file = {name:"portrait.png",mimeType:"image/png",buffer:require("node:fs").readFileSync("Public/img/Logo 1x4.png")};
+  await page.locator("#profile-file").setInputFiles(file);
+  await expect(page.locator("#profile-adjust")).toBeVisible();
+  await page.locator("#profile-zoom").fill("2");
+  await page.locator("#profile-x").fill("75");
+  await save();
+  await expect(row.locator("img.person-photo")).toBeVisible();
+  expect(await row.locator("img.person-photo").evaluate(async img => {await img.decode(); return img.naturalWidth;})).toBe(256);
+  const roster = await (await page.request.get("/api/v2/attendance/students")).json();
+  expect(roster.find(student => student.codigo === "DEMO003").foto).toBe(await row.locator("img.person-photo").getAttribute("src"));
+  await row.getByRole("button", {name:/Carnet de/}).click();
+  await expect(page.locator("#download-barcode")).toHaveAttribute("href", /^data:image\/png/);
+  await page.locator("#close-barcode").click();
+  await page.setViewportSize({width:390,height:844});
+  await open();
+  await expect(page.locator("#profile-camera")).toBeVisible();
+  await expect(page.locator("#profile-camera")).toHaveAttribute("capture","user");
+  await page.locator("#profile-camera").setInputFiles(file);
+  await expect(page.locator("#profile-status")).toContainText("Arrastra");
+  await page.locator("#profile-remove").click();
+  await save();
+  await expect(row.locator("img.person-photo")).toHaveCount(0);
+});

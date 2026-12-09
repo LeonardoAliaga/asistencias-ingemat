@@ -567,3 +567,7 @@
     }
   }
 }
+
+.station-portrait { width:100%; height:100%; object-fit:cover; border-radius:50%; }
+
+#reception-student-selected .person-photo { border-radius:50%; margin-inline-end:8px; vertical-align:middle; }

@@ -54,7 +54,7 @@ async function renderAttendanceImage(day, sections) {
       "El reporte es demasiado largo para una imagen. Selecciona un ciclo y turno para reducirlo.",
     );
   logo ??= loadImage(
-    path.join(__dirname, "../../Public/img/Logo 1x4.png"),
+    path.join(__dirname, "../../Public/img/logo-examen.png"),
   ).catch((error) => {
     logo = undefined;
     throw error;
@@ -78,7 +78,7 @@ async function renderAttendanceImage(day, sections) {
     ctx.fillText(value, x, y, maxWidth);
   }
   box(0, 0, width, height, "#ffffff");
-  ctx.drawImage(brand, margin - 6, 6, 212, (212 * brand.height) / brand.width);
+  ctx.drawImage(brand, margin, 7, (64 * brand.width) / brand.height, 64);
   const date = new Intl.DateTimeFormat("es-PE", {
     dateStyle: "full",
     timeZone: "UTC",

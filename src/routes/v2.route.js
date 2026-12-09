@@ -15,6 +15,7 @@ const evaluations = require("../services/evaluations.service");
 const imports = require("../services/imports.service");
 const scanner = require("../services/scanner.service").createScannerService();
 scanner.recover();
+const { photoUrl } = require("../services/profile-photo");
 const attendance = require("../services/attendance.service");
 const { normalizeDefinition } = require("../services/grading.service");
 const { makePDF } = require("../services/omr-pdf.service");
@@ -207,9 +208,11 @@ router.get(
       .json(
         db
           .prepare(
-            "SELECT codigo,nombre,apellido,ciclo,turno FROM usuarios WHERE rol='estudiante' AND archived_at IS NULL ORDER BY apellido,nombre,codigo",
+            "SELECT codigo,nombre,apellido,ciclo,turno,p.version AS photo_version FROM usuarios LEFT JOIN profile_photos p USING(codigo) WHERE rol='estudiante' AND archived_at IS NULL ORDER BY apellido,nombre,codigo",
           )
-          .all(),
+          .all().map(({ photo_version, ...student }) => photo_version
+            ? { ...student, foto: photoUrl(student.codigo, photo_version) }
+            : student),
       );
   },
 );

@@ -1484,3 +1484,24 @@ test("scheduled absences can be justified, scanned and corrected in the same row
   assert.equal((await guest(url, { status: "falta" }, "PATCH")).status, 401);
   assert.equal((await admin(url, { arrival_time: "24:30" }, "PATCH")).status, 400);
 });
+
+test("profile photos are optional, private and follow the user across a code change", async () => {
+  const { createCanvas } = require("@napi-rs/canvas");
+  const person = { codigo:"FOTO01", nombre:"ANA", apellido:"PRUEBA", rol:"docente", dias_asistencia:["L"] };
+  assert.equal((await admin("/api/usuarios",person,"POST")).status,201);
+  const url = "/api/usuarios/FOTO01";
+  const canvas = createCanvas(256,256);
+  canvas.getContext("2d").fillRect(0,0,256,256);
+  const foto = canvas.toDataURL("image/png");
+  assert.equal((await admin(url,{...person,foto},"PUT")).status,200);
+  const saved = await admin(url+"/foto");
+  assert.equal(saved.headers.get("content-type"),"image/jpeg");
+  assert.equal((await guest(url+"/foto")).status,401);
+  assert.equal((await admin(url,{...person,foto:"invalid"},"PUT")).status,400);
+  assert.equal((await admin(url,{...person,codigo:"FOTO02"},"PUT")).status,200);
+  assert.equal((await admin(url+"/foto")).status,404);
+  const moved = "/api/usuarios/FOTO02";
+  assert.deepEqual((await admin(moved+"/foto")).buffer,saved.buffer);
+  assert.equal((await admin(moved,{...person,codigo:"FOTO02",foto:null},"PUT")).status,200);
+  assert.equal((await admin(moved+"/foto")).status,404);
+});

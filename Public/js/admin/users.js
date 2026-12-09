@@ -1,5 +1,6 @@
 // Proyecto/Public/js/admin/users.js
 
+import { initPhotoEditor, openPhotoEditor } from "./profile-photo.js";
 import { initAccordion } from "./accordion.js";
 import { initEditStudentDetails, populateEditStudentDetails } from "./user-edit-guardians.js";
 
@@ -39,7 +40,7 @@ function crearListaUsuarios(usuarios, esDocente = false) {
       const archive = u.rol === "estudiante" && document.body.dataset.accountRole === "admin"
         ? `<button type="button" class="btn-archivar" title="Archivar estudiante" aria-label="Archivar a ${name}"><i class="bi bi-archive" aria-hidden="true"></i></button>`
         : "";
-      return `<li class="person-row"><div class="person-identity"><span><strong>${escapeUser(u.codigo)}</strong> · ${name}</span><small>${escapeUser(details)}</small></div><div class="person-actions"><button type="button" class="btn-edit-usuario" title="Editar usuario" aria-label="Editar a ${name}"><i class="bi bi-pencil" aria-hidden="true"></i></button><button type="button" class="btn-barcode" title="Generar carnet" aria-label="Carnet de ${name}"><i class="bi bi-person-badge" aria-hidden="true"></i></button>${archive}<button type="button" class="btn-eliminar" title="Eliminar usuario" aria-label="Eliminar a ${name}"><i class="bi bi-trash" aria-hidden="true"></i></button></div></li>`;
+      return `<li class="person-row"><div class="person-identity"><span>${u.foto ? `<img loading="lazy" class="person-photo" alt="" src="${escapeUser(u.foto)}">` : ""}<strong>${escapeUser(u.codigo)}</strong> · ${name}</span><small>${escapeUser(details)}</small></div><div class="person-actions"><button type="button" class="btn-edit-usuario" title="Editar usuario" aria-label="Editar a ${name}"><i class="bi bi-pencil" aria-hidden="true"></i></button><button type="button" class="btn-barcode" title="Generar carnet" aria-label="Carnet de ${name}"><i class="bi bi-person-badge" aria-hidden="true"></i></button>${archive}<button type="button" class="btn-eliminar" title="Eliminar usuario" aria-label="Eliminar a ${name}"><i class="bi bi-trash" aria-hidden="true"></i></button></div></li>`;
     })
     .join("");
 }
@@ -222,7 +223,7 @@ function mostrarBarcodeModal(codigo) {
   const accent = "#F2B705"; // acento suave
   const bg = "#FFFFFF";
 
-  const drawCard = () => {
+  const drawCard = (photo) => {
     const padding = 18;
     ctx.clearRect(0, 0, W, H);
 
@@ -245,7 +246,8 @@ function mostrarBarcodeModal(codigo) {
         logoH = logoMaxH;
         logoW = Math.round(logoH * ratio);
       }
-      ctx.drawImage(logo, W / 2 - logoW / 2, y, logoW, logoH);
+      ctx.drawImage(logo, photo ? 25 : W / 2 - logoW / 2, y, logoW, logoH);
+      drawPortrait(ctx, photo, y);
       y += logoH + 14;
     }
 
@@ -353,12 +355,12 @@ function mostrarBarcodeModal(codigo) {
     download.download = `carnet-${user.codigo}.png`;
   };
 
-  if (logo.complete) drawCard();
-  else logo.onload = () => drawCard();
-  logo.onerror = () => {
-    console.warn("No se pudo cargar el logo para el carnet");
-    drawCard();
-  };
+  canvas.dataset.cardCode = codigo;
+  download.removeAttribute("href");
+  ctx.clearRect(0, 0, W, H);
+  Promise.all([logo.decode().catch(() => null), loadPortrait(user)]).then(([, photo]) => {
+    if (canvas.dataset.cardCode === codigo) drawCard(photo);
+  });
 
   modal.style.display = "block";
 
@@ -433,6 +435,7 @@ async function abrirModalEditar(codigo) {
     return;
   }
 
+  openPhotoEditor(user);
   // Poblar el formulario
   document.getElementById("edit-original-codigo").value = user.codigo || "";
   document.getElementById("edit-codigo").value = user.codigo || "";
@@ -798,7 +801,7 @@ export async function cargarUsuarios(forceReload = false) {
       const name = escapeUser(getFullNameClient(u)),
         details = escapeUser([u.ciclo, u.turno].filter(Boolean).join(" · ")),
         when = u.archived_at ? new Date(u.archived_at).toLocaleDateString("es-PE") : "";
-      return `<li class="person-row"><div class="person-identity"><span><strong>${escapeUser(u.codigo)}</strong> · ${name}</span><small>${details} · Archivado: ${escapeUser(when)}</small></div><div class="person-actions"><button type="button" class="btn-restaurar" data-code="${escapeUser(u.codigo)}" aria-label="Restaurar a ${name}" title="Restaurar al directorio activo"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i> Restaurar</button></div></li>`;
+      return `<li class="person-row"><div class="person-identity"><span>${u.foto ? `<img loading="lazy" class="person-photo" alt="" src="${escapeUser(u.foto)}">` : ""}<strong>${escapeUser(u.codigo)}</strong> · ${name}</span><small>${details} · Archivado: ${escapeUser(when)}</small></div><div class="person-actions"><button type="button" class="btn-restaurar" data-code="${escapeUser(u.codigo)}" aria-label="Restaurar a ${name}" title="Restaurar al directorio activo"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i> Restaurar</button></div></li>`;
     }).join("") || '<li class="people-archive-empty">No hay estudiantes archivados.</li>';
     filterArchivedStudents();
   }
@@ -1024,6 +1027,7 @@ export function initUserFormEvents() {
   // --- NUEVO: Lógica para el Modal de Edición ---
   const modal = document.getElementById("edit-user-modal");
   if (modal) {
+    initPhotoEditor();
     initEditStudentDetails();
     // 6. Botones de Día (Formulario Editar)
     document
@@ -1337,7 +1341,7 @@ async function procesarDescarga(tipo) {
       }
 
       // Dibujar
-      dibujarCarnetEnContexto(ctx, usuario, logoImg, 320, 480);
+      dibujarCarnetEnContexto(ctx, usuario, logoImg, 320, 480, await loadPortrait(usuario));
       const imgData = canvasTemp.toDataURL("image/png");
 
       if (tipo === "zip") {
@@ -1440,7 +1444,19 @@ function downloadBlob(blob, filename) {
 /**
  * Lógica pura de dibujo
  */
-function dibujarCarnetEnContexto(ctx, user, logoImg, W, H) {
+function loadPortrait(user) {
+  return user.foto ? cargarImagenPromesa(user.foto).catch(() => null) : null;
+}
+function drawPortrait(ctx, image, y) {
+  if (!image) return;
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(258, y+23, 23, 0, Math.PI*2);
+  ctx.clip();
+  ctx.drawImage(image, 235, y, 46, 46);
+  ctx.restore();
+}
+function dibujarCarnetEnContexto(ctx, user, logoImg, W, H, photo) {
   const primary = "#0A2240";
   const bg = "#FFFFFF";
 
@@ -1465,7 +1481,8 @@ function dibujarCarnetEnContexto(ctx, user, logoImg, W, H) {
       logoH = logoMaxH;
       logoW = Math.round(logoH * ratio);
     }
-    ctx.drawImage(logoImg, W / 2 - logoW / 2, y, logoW, logoH);
+    ctx.drawImage(logoImg, photo ? 25 : W / 2 - logoW / 2, y, logoW, logoH);
+    drawPortrait(ctx, photo, y);
     y += logoH + 14;
   }
 
@@ -1578,7 +1595,7 @@ export async function generarCarnetBase64(usuario) {
   const ctx = canvas.getContext("2d");
 
   // Reutilizamos la función de dibujo interna
-  dibujarCarnetEnContexto(ctx, usuario, logoImg, W, H);
+  dibujarCarnetEnContexto(ctx, usuario, logoImg, W, H, await loadPortrait(usuario));
 
   return canvas.toDataURL("image/png");
 }

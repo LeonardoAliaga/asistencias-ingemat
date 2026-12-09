@@ -1,5 +1,6 @@
 import { cargarUsuarios, cargarHorarios } from "./users.js";
 import { cargarCiclos } from "./excel-preview.js";
+import { photoPayload } from "./profile-photo.js";
 import { getEditStudentDetails } from "./user-edit-guardians.js";
 // Muestra mensajes globales
 function showGlobalMessage(elementId, message, isError = false) {
@@ -382,6 +383,7 @@ if (formEditar) {
     }
 
     try {
+      Object.assign(payload, photoPayload());
       const res = await fetch(`/api/usuarios/${originalCodigo}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
