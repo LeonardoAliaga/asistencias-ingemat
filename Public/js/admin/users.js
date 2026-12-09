@@ -951,6 +951,8 @@ function initTurnoTabs() {
 
 let bulkCardSelection = new Set();
 
+let bulkCardSelection = new Set();
+
 function initExportUI() {
   const directory = document.getElementById("export-directory-list");
   const selectedList = document.getElementById("export-selected-list");
@@ -964,7 +966,6 @@ function initExportUI() {
   const students = allUserOptions.filter(
     (user) => user.rol === "estudiante" && user.ciclo,
   );
-
   const validCodes = new Set(students.map((user) => user.codigo));
   bulkCardSelection = new Set(
     [...bulkCardSelection].filter((codigo) => validCodes.has(codigo)),
@@ -973,7 +974,7 @@ function initExportUI() {
   const normalize = (value) =>
     String(value || "")
       .normalize("NFD")
-      .replace(/[\\u0300-\\u036f]/g, "")
+      .replace(/[\u0300-\u036f]/g, "")
       .toLowerCase()
       .trim();
 
@@ -992,23 +993,21 @@ function initExportUI() {
   );
 
   for (const list of byCycle.values()) {
-    list.sort((a, b) =>
-      fullName(a).localeCompare(fullName(b), "es", { sensitivity: "base" }),
-    );
+    list.sort((a, b) => {
+      if (a.turno === "mañana" && b.turno === "tarde") return -1;
+      if (a.turno === "tarde" && b.turno === "mañana") return 1;
+      return fullName(a).localeCompare(fullName(b), "es", {
+        sensitivity: "base",
+      });
+    });
   }
 
   function selectedStudents() {
     return students.filter((student) => bulkCardSelection.has(student.codigo));
   }
 
-  function makeButton(label, icon, className, handler, ariaLabel = label) {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = className;
-    button.setAttribute("aria-label", ariaLabel);
-    button.innerHTML = `<i class="bi ${icon}" aria-hidden="true"></i><span>${label}</span>`;
-    button.addEventListener("click", handler);
-    return button;
+  function setButtonIcon(button, icon, label) {
+    button.innerHTML = `<i class="bi ${icon}" aria-hidden="true"></i>${label}`;
   }
 
   function renderDirectory() {
@@ -1018,109 +1017,204 @@ function initExportUI() {
     let visibleStudents = 0;
     let visibleCycles = 0;
 
-    for (const ciclo of cycles) {
-      const cicloStudents = byCycle.get(ciclo);
-      const matches = cicloStudents.filter((student) => {
+    cycles.forEach((ciclo, cycleIndex) => {
+      const grupo = byCycle.get(ciclo);
+      const available = grupo.filter(
+        (student) => !bulkCardSelection.has(student.codigo),
+      );
+
+      const filtered = available.filter((student) => {
         if (!query) return true;
         return normalize(
           `${student.codigo} ${fullName(student)} ${student.turno || ""}`,
         ).includes(query);
       });
 
-      if (!matches.length) continue;
+      if (!filtered.length) return;
+
       visibleCycles++;
-      visibleStudents += matches.length;
+      visibleStudents += filtered.length;
 
-      const item = document.createElement("section");
-      item.className = "export-cycle-item";
+      const item = document.createElement("div");
+      item.className = "accordion-item export-accordion-item";
 
-      const header = document.createElement("div");
-      header.className = "export-cycle-header";
+      const header = document.createElement("button");
+      header.type = "button";
+      header.className = `accordion-header ${query || cycleIndex === 0 ? "active" : ""}`;
+      header.dataset.exportCycle = ciclo;
 
-      const title = document.createElement("div");
-      title.className = "export-cycle-title";
-      const heading = document.createElement("strong");
-      heading.textContent = ciclo;
-      const meta = document.createElement("span");
-      meta.textContent = `${matches.length} alumno${matches.length === 1 ? "" : "s"}`;
-      title.append(heading, meta);
+      const headerLabel = document.createElement("span");
+      headerLabel.className = "export-cycle-header-content";
+      headerLabel.textContent =
+        `${ciclo} (${available.length} estudiantes)`;
 
-      const addAll = makeButton(
-        "Añadir a todos",
-        "bi-plus-circle",
-        "export-add-all",
-        () => {
-          cicloStudents.forEach((student) => bulkCardSelection.add(student.codigo));
-          render();
-        },
-        `Añadir todos los alumnos visibles de ${ciclo}`,
-      );
+      const actions = document.createElement("span");
+      actions.className = "export-cycle-header-actions";
 
-      const selectedInCycle = cicloStudents.filter((student) =>
-        bulkCardSelection.has(student.codigo),
-      ).length;
-      if (selectedInCycle === cicloStudents.length && cicloStudents.length) {
-        addAll.classList.add("is-complete");
-        addAll.querySelector("span").textContent = "Todos añadidos";
-      }
+      const remainingLabel = document.createElement("small");
+      remainingLabel.textContent =
+        available.length === grupo.length
+          ? ""
+          : `${grupo.length - available.length} añadidos`;
 
-      header.append(title, addAll);
-
-      const list = document.createElement("ul");
-      list.className = "export-student-list";
-
-      matches.forEach((student) => {
-        const row = document.createElement("li");
-        row.className = "export-student-row";
-        row.dataset.code = student.codigo;
-
-        const identity = document.createElement("div");
-        identity.className = "export-student-identity";
-
-        const name = document.createElement("strong");
-        name.textContent = fullName(student);
-        const details = document.createElement("span");
-        details.textContent = [student.codigo, student.turno].filter(Boolean).join(" · ");
-        identity.append(name, details);
-
-        const selected = bulkCardSelection.has(student.codigo);
-        const add = document.createElement("button");
-        add.type = "button";
-        add.className = `export-student-add${selected ? " is-selected" : ""}`;
-        add.setAttribute(
-          "aria-label",
-          selected ? `Quitar a ${fullName(student)}` : `Añadir a ${fullName(student)}`,
+      const addAll = document.createElement("button");
+      addAll.type = "button";
+      addAll.className = "export-add-all";
+      addAll.title =
+        available.length > 0
+          ? `Añadir todos los alumnos restantes de ${ciclo}`
+          : "Todos los alumnos de este ciclo ya están seleccionados";
+      addAll.disabled = available.length === 0;
+      addAll.innerHTML =
+        available.length > 0
+          ? '<i class="bi bi-plus-circle" aria-hidden="true"></i><span>Añadir a todos</span>'
+          : '<i class="bi bi-check-circle" aria-hidden="true"></i><span>Todos añadidos</span>';
+      addAll.addEventListener("click", (event) => {
+        event.stopPropagation();
+        available.forEach((student) =>
+          bulkCardSelection.add(student.codigo),
         );
-        add.title = selected ? "Quitar de la selección" : "Añadir a la selección";
-        add.innerHTML = selected
-          ? '<i class="bi bi-check-lg" aria-hidden="true"></i>'
-          : '<i class="bi bi-plus-lg" aria-hidden="true"></i>';
-        add.addEventListener("click", () => {
-          if (bulkCardSelection.has(student.codigo))
-            bulkCardSelection.delete(student.codigo);
-          else bulkCardSelection.add(student.codigo);
-          render();
-        });
-
-        row.append(identity, add);
-        list.append(row);
+        render();
       });
 
-      item.append(header, list);
+      const chevron = document.createElement("i");
+      chevron.className = "bi bi-chevron-down";
+
+      actions.append(remainingLabel, addAll, chevron);
+      header.append(headerLabel, actions);
+
+      const content = document.createElement("div");
+      content.className = `accordion-content ${query || cycleIndex === 0 ? "show" : ""}`;
+
+      const turnoTabs = document.createElement("div");
+      turnoTabs.className = "turno-tabs export-turno-tabs";
+      turnoTabs.dataset.ciclo = ciclo;
+
+      const morning = filtered.filter((student) => student.turno === "mañana");
+      const afternoon = filtered.filter((student) => student.turno === "tarde");
+
+      const makeTurnoTab = (label, turno, count, active) => {
+        const tab = document.createElement("button");
+        tab.type = "button";
+        tab.className = `turno-tab ${active ? "active" : ""}`;
+        tab.dataset.turno = turno;
+        tab.textContent = `${label} (${count})`;
+        return tab;
+      };
+
+      const morningTab = makeTurnoTab("Mañana", "mañana", morning.length, true);
+      const afternoonTab = makeTurnoTab("Tarde", "tarde", afternoon.length, false);
+      turnoTabs.append(morningTab, afternoonTab);
+
+      const turnoContent = document.createElement("div");
+      turnoContent.className = "turno-content";
+
+      const makePanel = (turno, list, visible) => {
+        const panel = document.createElement("div");
+        panel.className = "turno-panel";
+        panel.dataset.turno = turno;
+        panel.style.display = visible ? "block" : "none";
+
+        const ul = document.createElement("ul");
+        list.forEach((student) => {
+          const row = document.createElement("li");
+          row.className = "person-row export-person-row";
+          row.dataset.code = student.codigo;
+
+          const identity = document.createElement("div");
+          identity.className = "person-identity";
+
+          const line = document.createElement("span");
+          if (student.foto) {
+            const img = document.createElement("img");
+            img.loading = "lazy";
+            img.className = "person-photo";
+            img.alt = "";
+            img.src = student.foto;
+            line.append(img);
+          }
+
+          const code = document.createElement("strong");
+          code.textContent = student.codigo;
+          line.append(code, document.createTextNode(` · ${fullName(student)}`));
+
+          const details = document.createElement("small");
+          details.textContent = student.turno || "";
+          identity.append(line, details);
+
+          const personActions = document.createElement("div");
+          personActions.className = "person-actions";
+
+          const add = document.createElement("button");
+          add.type = "button";
+          add.className = "export-student-add";
+          add.title = `Añadir a ${fullName(student)}`;
+          add.setAttribute("aria-label", `Añadir a ${fullName(student)}`);
+          add.innerHTML = '<i class="bi bi-plus-lg" aria-hidden="true"></i>';
+          add.addEventListener("click", (event) => {
+            event.stopPropagation();
+            bulkCardSelection.add(student.codigo);
+            render();
+          });
+
+          personActions.append(add);
+          row.append(identity, personActions);
+          ul.append(row);
+        });
+
+        if (!list.length) {
+          const empty = document.createElement("li");
+          empty.className = "v2-empty export-turno-empty";
+          empty.textContent = "No hay alumnos disponibles en este turno.";
+          ul.append(empty);
+        }
+
+        panel.append(ul);
+        return panel;
+      };
+
+      morningTab.addEventListener("click", (event) => {
+        event.stopPropagation();
+        morningTab.classList.add("active");
+        afternoonTab.classList.remove("active");
+        morningPanel.style.display = "block";
+        afternoonPanel.style.display = "none";
+      });
+
+      afternoonTab.addEventListener("click", (event) => {
+        event.stopPropagation();
+        afternoonTab.classList.add("active");
+        morningTab.classList.remove("active");
+        morningPanel.style.display = "none";
+        afternoonPanel.style.display = "block";
+      });
+
+      const morningPanel = makePanel("mañana", morning, true);
+      const afternoonPanel = makePanel("tarde", afternoon, false);
+      turnoContent.append(morningPanel, afternoonPanel);
+
+      header.addEventListener("click", () => {
+        const isOpen = content.classList.toggle("show");
+        header.classList.toggle("active", isOpen);
+      });
+
+      content.append(turnoTabs, turnoContent);
+      item.append(header, content);
       directory.append(item);
-    }
+    });
 
     const status = document.getElementById("export-directory-status");
     if (status) {
       status.textContent = query
-        ? `${visibleStudents} coincidencia${visibleStudents === 1 ? "" : "s"} en ${visibleCycles} ciclo${visibleCycles === 1 ? "" : "s"}.`
-        : `${students.length} alumnos disponibles en ${cycles.length} ciclos.`;
+        ? `${visibleStudents} coincidencia${visibleStudents === 1 ? "" : "s"} · ${visibleCycles} ciclo${visibleCycles === 1 ? "" : "s"}`
+        : `${visibleStudents} alumnos disponibles en ${visibleCycles} ciclo${visibleCycles === 1 ? "" : "s"}`;
     }
 
     if (!visibleStudents) {
       const empty = document.createElement("div");
-      empty.className = "export-empty-state compact";
-      empty.innerHTML = '<i class="bi bi-search"></i><strong>No encontramos alumnos</strong><span>Prueba con otro nombre, apellido o código.</span>';
+      empty.className = "v2-empty export-directory-empty";
+      empty.textContent =
+        "No hay alumnos disponibles. Los seleccionados aparecen únicamente en el panel de la derecha.";
       directory.append(empty);
     }
   }
@@ -1130,19 +1224,20 @@ function initExportUI() {
     const selected = selectedStudents();
 
     const count = document.getElementById("export-selected-count");
-    const countLabel = document.getElementById("export-selection-counter");
+    const counter = document.getElementById("export-selection-counter");
     const status = document.getElementById("export-selected-status");
     const pdfLabel = document.getElementById("pdf-count-label");
     const zipLabel = document.getElementById("zip-count-label");
 
-    if (count) count.textContent = String(selected.length);
-    if (countLabel) countLabel.classList.toggle("has-selection", selected.length > 0);
-    if (status)
-      status.textContent = selected.length
-        ? `${selected.length} carnet${selected.length === 1 ? "" : "s"} listos para imprimir.`
-        : "Aún no has seleccionado alumnos.";
-    if (pdfLabel) pdfLabel.textContent = `${selected.length} carnet${selected.length === 1 ? "" : "s"}`;
-    if (zipLabel) zipLabel.textContent = `${selected.length} imagen${selected.length === 1 ? "" : "es"}`;
+    count.textContent = String(selected.length);
+    counter.classList.toggle("has-selection", selected.length > 0);
+
+    status.textContent = selected.length
+      ? `${selected.length} carnet${selected.length === 1 ? "" : "s"} seleccionados.`
+      : "Aún no has seleccionado alumnos.";
+
+    pdfLabel.textContent = `${selected.length} carnet${selected.length === 1 ? "" : "s"}`;
+    zipLabel.textContent = `${selected.length} imagen${selected.length === 1 ? "" : "es"}`;
 
     btnPdf.disabled = selected.length === 0;
     btnZip.disabled = selected.length === 0;
@@ -1151,7 +1246,8 @@ function initExportUI() {
     if (!selected.length) {
       const empty = document.createElement("div");
       empty.className = "export-empty-state";
-      empty.innerHTML = '<i class="bi bi-person-check"></i><strong>Ningún carnet seleccionado</strong><span>Usa + en un alumno o «Añadir a todos» en un ciclo.</span>';
+      empty.innerHTML =
+        '<i class="bi bi-person-check"></i><strong>Ningún carnet seleccionado</strong><span>Usa + en un alumno o «Añadir a todos» en un ciclo.</span>';
       selectedList.append(empty);
       return;
     }
@@ -1163,48 +1259,83 @@ function initExportUI() {
       selectedByCycle.get(ciclo).push(student);
     });
 
-    [...selectedByCycle.keys()]
-      .sort((a, b) => a.localeCompare(b, "es", { numeric: true }))
-      .forEach((ciclo) => {
-        const group = document.createElement("section");
-        group.className = "export-selected-cycle";
+    [...selectedByCycle.entries()]
+      .sort(([a], [b]) => a.localeCompare(b, "es", { numeric: true }))
+      .forEach(([ciclo, list]) => {
+        const cycle = document.createElement("div");
+        cycle.className = "export-selected-cycle export-selected-cycle-original";
 
-        const heading = document.createElement("h5");
-        heading.innerHTML = `<span>${ciclo}</span><small>${selectedByCycle.get(ciclo).length}</small>`;
-        group.append(heading);
+        const heading = document.createElement("div");
+        heading.className = "accordion-header active export-selected-cycle-header";
 
-        const list = document.createElement("ul");
-        list.className = "export-selected-students";
+        const label = document.createElement("span");
+        label.textContent = `${ciclo} (${list.length} seleccionados)`;
 
-        selectedByCycle.get(ciclo).forEach((student) => {
+        const icon = document.createElement("i");
+        icon.className = "bi bi-chevron-down";
+
+        heading.append(label, icon);
+
+        const content = document.createElement("div");
+        content.className = "accordion-content show";
+
+        const ul = document.createElement("ul");
+        list.sort((a, b) =>
+          fullName(a).localeCompare(fullName(b), "es", {
+            sensitivity: "base",
+          }),
+        );
+
+        list.forEach((student) => {
           const row = document.createElement("li");
-          row.className = "export-selected-student";
+          row.className = "person-row export-person-row export-selected-person-row";
 
           const identity = document.createElement("div");
-          identity.className = "export-student-identity";
-          const name = document.createElement("strong");
-          name.textContent = fullName(student);
-          const details = document.createElement("span");
-          details.textContent = [student.codigo, student.turno].filter(Boolean).join(" · ");
-          identity.append(name, details);
+          identity.className = "person-identity";
 
-          const remove = makeButton(
-            "Quitar",
-            "bi-x-lg",
-            "export-student-remove",
-            () => {
-              bulkCardSelection.delete(student.codigo);
-              render();
-            },
+          const line = document.createElement("span");
+          if (student.foto) {
+            const img = document.createElement("img");
+            img.loading = "lazy";
+            img.className = "person-photo";
+            img.alt = "";
+            img.src = student.foto;
+            line.append(img);
+          }
+
+          const code = document.createElement("strong");
+          code.textContent = student.codigo;
+          line.append(code, document.createTextNode(` · ${fullName(student)}`));
+
+          const details = document.createElement("small");
+          details.textContent = student.turno || "";
+          identity.append(line, details);
+
+          const actions = document.createElement("div");
+          actions.className = "person-actions";
+
+          const remove = document.createElement("button");
+          remove.type = "button";
+          remove.className = "export-student-remove";
+          remove.title = `Quitar a ${fullName(student)}`;
+          remove.setAttribute(
+            "aria-label",
             `Quitar a ${fullName(student)} de la selección`,
           );
+          remove.innerHTML = '<i class="bi bi-x-lg" aria-hidden="true"></i>';
+          remove.addEventListener("click", () => {
+            bulkCardSelection.delete(student.codigo);
+            render();
+          });
 
-          row.append(identity, remove);
-          list.append(row);
+          actions.append(remove);
+          row.append(identity, actions);
+          ul.append(row);
         });
 
-        group.append(list);
-        selectedList.append(group);
+        content.append(ul);
+        cycle.append(heading, content);
+        selectedList.append(cycle);
       });
   }
 
@@ -1213,7 +1344,7 @@ function initExportUI() {
     renderSelected();
   }
 
-  search.oninput = renderDirectory;
+  search.oninput = render;
   btnClear.onclick = () => {
     bulkCardSelection.clear();
     render();
