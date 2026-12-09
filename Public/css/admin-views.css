@@ -1311,3 +1311,188 @@ li:hover {
     width: 100%;
   }
 }
+
+
+/* El selector de carnets reutiliza deliberadamente el lenguaje visual del Directorio. */
+.export-directory-list {
+  padding: 0;
+  max-height: 620px;
+  overflow-y: auto;
+  background: transparent;
+}
+
+.export-directory-list .export-accordion-item {
+  margin: 0 0 10px;
+}
+
+.export-directory-list .export-accordion-item:last-child {
+  margin-bottom: 0;
+}
+
+.export-directory-list .export-accordion-item .accordion-header {
+  min-height: 52px;
+}
+
+.export-cycle-header-content {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.export-cycle-header-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  flex-shrink: 0;
+}
+
+.export-cycle-header-actions > .bi-chevron-down {
+  margin-left: 2px;
+}
+
+.export-cycle-header-actions small {
+  color: inherit;
+  font-size: 10px;
+  font-weight: 500;
+  opacity: .8;
+  white-space: nowrap;
+}
+
+.export-add-all {
+  min-height: 32px;
+  padding: 7px 10px;
+  border: 1px solid rgb(255 255 255 / 55%);
+  border-radius: 7px;
+  background: rgb(255 255 255 / 12%);
+  color: inherit;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10px;
+  font-weight: 650;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.export-add-all:hover:not(:disabled) {
+  background: rgb(255 255 255 / 22%);
+}
+
+.accordion-header:not(.active) .export-add-all {
+  border-color: #cbd5e1;
+  background: #fff;
+  color: #163f75;
+}
+
+.export-add-all:disabled {
+  opacity: .7;
+  cursor: default;
+}
+
+.export-directory-list .turno-tabs {
+  margin-bottom: 10px;
+}
+
+.export-directory-list .export-person-row,
+.export-selected-list .export-person-row {
+  margin: 0;
+  border-radius: 0;
+}
+
+.export-directory-list .export-person-row + .export-person-row,
+.export-selected-list .export-person-row + .export-person-row {
+  border-top: 1px solid #edf0f4;
+}
+
+.export-directory-list .export-student-add {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  background: #fff;
+  color: #28598c;
+  cursor: pointer;
+}
+
+.export-directory-list .export-student-add:hover {
+  background: #eef4fb;
+  border-color: #9fb9d5;
+}
+
+.export-selected-panel .export-selected-list {
+  padding: 0;
+  max-height: 620px;
+  background: transparent;
+}
+
+.export-selected-cycle-original {
+  border-bottom: 1px solid #e3e8ef;
+}
+
+.export-selected-cycle-original:last-child {
+  border-bottom: 0;
+}
+
+.export-selected-cycle-header {
+  margin: 0;
+  border-radius: 0;
+  cursor: default;
+}
+
+.export-selected-cycle-header i {
+  transform: rotate(180deg);
+}
+
+.export-selected-cycle .accordion-content {
+  max-height: 5000px;
+  padding: 0 15px 15px;
+}
+
+.export-selected-person-row {
+  background: #fff;
+}
+
+.export-selected-person-row:hover {
+  background: #f8fafd;
+}
+
+.export-student-remove {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  min-width: 34px;
+  min-height: 34px;
+  padding: 0;
+  border: 1px solid #d7dee8;
+  border-radius: 7px;
+  background: #fff;
+  color: #64748b;
+  cursor: pointer;
+}
+
+.export-student-remove:hover {
+  border-color: #efb7b7;
+  background: #fff4f4;
+  color: #a52e1b;
+}
+
+@media (max-width: 600px) {
+  .export-cycle-header-actions small {
+    display: none;
+  }
+
+  .export-add-all span {
+    display: none;
+  }
+
+  .export-add-all {
+    width: 36px;
+    justify-content: center;
+    padding: 0;
+  }
+}
