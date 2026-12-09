@@ -3214,11 +3214,28 @@ test("optional profile crop can be framed, saved and removed on mobile and deskt
   await expect(page.locator("#alumno-reporte-dashboard .student-avatar i.bi-person")).toBeVisible();
 });
 
-test("carnets keep a uniform border across the batch and print at the original size", async ({ page }, info) => {
+test("carnets can be selected by cycle and export only the chosen students", async ({ page }, info) => {
   await login(page);
   await navigate(page, "people");
   await page.locator('[data-local-tab="cards"]').click();
-  await page.selectOption("#export-select-grupo", "ANUAL");
+
+  const cycle = page.locator(".export-cycle-item").filter({ hasText: "ANUAL" }).first();
+  await expect(cycle).toBeVisible();
+  const firstStudent = cycle.locator(".export-student-row").first();
+  await firstStudent.locator(".export-student-add").click();
+  await expect(page.locator("#export-selected-count")).toHaveText("1");
+  await expect(page.locator("#export-selected-list")).toContainText("DEMO001");
+
+  await cycle.getByRole("button", { name: /Añadir a todos/ }).click();
+  const expectedCount = await cycle.locator(".export-student-row").count();
+  await expect(page.locator("#export-selected-count")).toHaveText(String(expectedCount));
+  await expect(page.locator("#btn-descargar-pdf")).toBeEnabled();
+  await expect(page.locator("#btn-descargar-zip")).toBeEnabled();
+
+  await page.fill("#export-student-search", "DEMO001");
+  await expect(page.locator("#export-directory-list .export-student-row")).toHaveCount(1);
+  await page.fill("#export-student-search", "");
+
   const download = async (id, filename) => {
     const pending = page.waitForEvent("download");
     await page.click(id);
