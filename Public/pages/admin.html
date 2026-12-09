@@ -332,61 +332,73 @@
           </div>
           <div data-local-panel="cards" hidden="">
             <div class="export-section-container">
-              <div class="export-card">
+              <div class="export-card export-card-modern">
                 <div class="export-header">
-                  <h3>
-                    <i class="bi bi-printer-fill"></i> Exportación Masiva de
-                    Carnets
-                  </h3>
-                  <p>
-                    Genera archivos listos para imprimir o imágenes
-                    individuales.
-                  </p>
-                </div>
-                <div class="export-body">
-                  <div class="export-filters">
-                    <div class="filter-group field">
-                      <label for="export-select-grupo">Grupo de Usuarios</label>
-                      <select id="export-select-grupo">
-                        <option value="">-- Selecciona un grupo --</option>
-                        <option value="docentes">DOCENTES</option>
-                      </select>
-                    </div>
-                    <div class="filter-group field">
-                      <label for="export-select-turno">Turno</label>
-                      <select disabled="" id="export-select-turno">
-                        <option value="">-- Selecciona Turno --</option>
-                        <option value="mañana">Mañana</option>
-                        <option value="tarde">Tarde</option>
-                      </select>
-                    </div>
+                  <div>
+                    <h3><i class="bi bi-printer-fill"></i> Exportación Masiva de Carnets</h3>
+                    <p>Selecciona exactamente qué carnets quieres imprimir. Puedes añadir alumnos por ciclo o individualmente.</p>
                   </div>
-                  <div class="export-actions">
-                    <button
-                      class="btn-export btn-pdf"
-                      disabled=""
-                      id="btn-descargar-pdf"
-                    >
+                  <div class="export-selection-counter" id="export-selection-counter">
+                    <strong id="export-selected-count">0</strong>
+                    <span>seleccionados</span>
+                  </div>
+                </div>
+
+                <div class="export-body export-body-modern">
+                  <div class="export-search-row">
+                    <label class="export-search">
+                      <i class="bi bi-search" aria-hidden="true"></i>
+                      <span class="visually-hidden">Buscar alumno</span>
+                      <input id="export-student-search" type="search" placeholder="Buscar por nombre, apellido o código..." autocomplete="off">
+                    </label>
+                    <button class="button secondary" id="export-clear-selection" type="button">
+                      <i class="bi bi-x-circle"></i> Limpiar selección
+                    </button>
+                  </div>
+
+                  <div class="export-selection-layout">
+                    <section class="export-directory-panel" aria-labelledby="export-directory-title">
+                      <div class="export-panel-heading">
+                        <div>
+                          <h4 id="export-directory-title">Alumnos por ciclo</h4>
+                          <p id="export-directory-status">Selecciona alumnos para añadirlos a la impresión.</p>
+                        </div>
+                      </div>
+                      <div id="export-directory-list" class="export-directory-list"></div>
+                    </section>
+
+                    <section class="export-selected-panel" aria-labelledby="export-selected-title">
+                      <div class="export-panel-heading">
+                        <div>
+                          <h4 id="export-selected-title">Carnets seleccionados</h4>
+                          <p id="export-selected-status">Aún no has seleccionado alumnos.</p>
+                        </div>
+                      </div>
+                      <div id="export-selected-list" class="export-selected-list">
+                        <div class="export-empty-state">
+                          <i class="bi bi-person-check"></i>
+                          <strong>Ningún carnet seleccionado</strong>
+                          <span>Usa + en un alumno o «Añadir a todos» en un ciclo.</span>
+                        </div>
+                      </div>
+                    </section>
+                  </div>
+
+                  <div class="export-actions export-actions-modern">
+                    <button class="btn-export btn-pdf" disabled id="btn-descargar-pdf">
                       <i class="bi bi-file-earmark-pdf-fill"></i>
                       <span>Descargar PDF</span>
-                      <small id="pdf-count-label">(0 usuarios)</small>
+                      <small id="pdf-count-label">0 carnets</small>
                     </button>
-                    <button
-                      class="btn-export btn-zip"
-                      disabled=""
-                      id="btn-descargar-zip"
-                    >
+                    <button class="btn-export btn-zip" disabled id="btn-descargar-zip">
                       <i class="bi bi-images"></i>
                       <span>Descargar ZIP</span>
-                      <small id="zip-count-label">Imágenes sueltas</small>
+                      <small id="zip-count-label">0 imágenes</small>
                     </button>
                   </div>
                 </div>
-                <div
-                  class="export-progress-area"
-                  id="export-progress-area"
-                  style="display: none"
-                >
+
+                <div class="export-progress-area" id="export-progress-area" style="display: none">
                   <div class="progress-info">
                     <span id="export-status-msg">Procesando...</span>
                     <span id="export-percent">0%</span>
