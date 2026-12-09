@@ -82,8 +82,9 @@ if (!db.prepare("SELECT 1 FROM schema_migrations WHERE version=7").get())
   )();
 db.exec(`CREATE TABLE IF NOT EXISTS profile_photos (
   codigo TEXT PRIMARY KEY REFERENCES usuarios(codigo) ON UPDATE CASCADE ON DELETE CASCADE,
-  version TEXT NOT NULL, image BLOB NOT NULL
+  version TEXT NOT NULL, image BLOB NOT NULL, original_image BLOB
 )`);
+addColumn("profile_photos", "original_image", "BLOB DEFAULT NULL");
 const uuid = require("node:crypto").randomUUID;
 for (const row of db
   .prepare("SELECT codigo FROM usuarios WHERE uid='' OR uid IS NULL")
