@@ -53,20 +53,23 @@ function groupPages(report) {
 function formatScore(value) {
   return Number(value).toLocaleString("es-PE", { maximumFractionDigits: 3 });
 }
-function renderPage(report, page) {
+function renderPage(report, page, logo) {
   const height = 234 + page.rows.length * ROW_HEIGHT + 70;
   const canvas = createCanvas(WIDTH, height);
   const ctx = canvas.getContext("2d");
   ctx.fillStyle = "#f3f6fc"; ctx.fillRect(0, 0, WIDTH, height);
-  ctx.fillStyle = "#122848"; ctx.fillRect(0, 0, WIDTH, 176);
+  ctx.fillStyle = "#102c50"; ctx.fillRect(0, 0, WIDTH, 176);
+  ctx.fillStyle = "#ffffff"; ctx.fillRect(0,0,235,176);
+  ctx.drawImage(logo,32,50,172,172 * logo.height / logo.width);
+  ctx.fillStyle = "#ce323b"; ctx.fillRect(235,0,7,176);
   ctx.textBaseline = "middle"; ctx.fillStyle = "#ffffff";
   ctx.font = "bold 36px Arial, sans-serif";
-  ctx.fillText(fitText(ctx, "INGEMAT · " + report.exam.titulo, WIDTH - 94), 48, 50);
+  ctx.fillText(fitText(ctx, report.exam.titulo, WIDTH - 316), 275, 50);
   ctx.font = "bold 26px Arial, sans-serif";
-  ctx.fillText(fitText(ctx, "RANKING · ÁREA " + page.area, WIDTH - 94), 48, 101);
+  ctx.fillText(fitText(ctx, "RANKING · ÁREA " + page.area, WIDTH - 316), 275, 101);
   ctx.font = "21px Arial, sans-serif"; ctx.fillStyle = "#d8e7ff";
   ctx.fillText(fitText(ctx, "Ciclo: " + (report.cycle || report.exam.ciclo) + "  |  Fecha: "
-    + report.exam.fecha + "  |  Evaluados en el área: " + page.areaCount, WIDTH - 96), 48, 143);
+    + report.exam.fecha + "  |  Evaluados en el área: " + page.areaCount, WIDTH - 316), 275, 143);
   ctx.fillStyle = "#e0eaff"; ctx.fillRect(30, 178, WIDTH - 60, 56);
   ctx.font = "bold 20px Arial, sans-serif"; ctx.fillStyle = "#152c50";
   ctx.textAlign = "left"; ctx.fillText("Puesto", 47, 207);

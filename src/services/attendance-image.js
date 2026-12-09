@@ -1,5 +1,5 @@
-const path = require("node:path");
-const { createCanvas, loadImage } = require("@napi-rs/canvas");
+const { loadLogo } = require("./report-brand");
+const { createCanvas } = require("@napi-rs/canvas");
 const { AppError } = require("../utils/errors");
 
 const width = 900;
@@ -17,7 +17,7 @@ const states = {
   tardanza_justificada: ["Tardanza justificada", "#fff0cb", "#775006"],
   registrado: ["Registrado", "#e1edf9", "#245887"],
 };
-let logo;
+
 
 function nameLines(ctx, name) {
   const lines = [];
@@ -53,13 +53,7 @@ async function renderAttendanceImage(day, sections) {
     throw new AppError(
       "El reporte es demasiado largo para una imagen. Selecciona un ciclo y turno para reducirlo.",
     );
-  logo ??= loadImage(
-    path.join(__dirname, "../../Public/img/logo-examen.png"),
-  ).catch((error) => {
-    logo = undefined;
-    throw error;
-  });
-  const brand = await logo;
+  const brand = await loadLogo();
   const canvas = createCanvas(
     Math.ceil(width * scale),
     Math.ceil(height * scale),

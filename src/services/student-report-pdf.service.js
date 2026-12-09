@@ -3,7 +3,8 @@ const PDFDocument = require("pdfkit");
 const db = require("../database/db");
 const { AppError } = require("../utils/errors");
 const { inspectMedia } = require("../whatsapp/media.cjs");
-const BRAND="#b72107", INK="#0f172a", MUTED="#475569", PALE="#f1f5f9";
+const { logoPath, red: BRAND, navy: INK, pale: PALE } = require("./report-brand");
+const MUTED="#475569";
 function dateText(s) {
   const value=String(s || "");
   if (/^\d{4}-\d{2}-\d{2}_/.test(value)) return dateText(value.slice(0,10))+" al "+dateText(value.slice(11));
@@ -71,10 +72,19 @@ async function render(data) {
         .text(String(t??"—"),tx,ty,{width:w,height,ellipsis:true});
     };
     let y=44;
-    doc.rect(x,36,total,4).fill(BRAND);
-    write("ACADEMIA PREUNIVERSITARIA INGEMAT",x,48,total-160,17,BRAND,true,26);
-    write("REPORTE ACADÉMICO",x+360,53,155,11,INK,true);
-    write("Sistema de Evaluación Integral y Reporte de Desempeño",x,76,total,9,MUTED);
+    const logo = doc.openImage(logoPath);
+    function masthead() {
+      doc.image(logo,x,37,{fit:[108,47]});
+      doc.rect(x+128,34,total-128,53).fill(INK);
+      doc.rect(x+128,34,4,53).fill(BRAND);
+      write("Reporte académico",x+146,50,total-165,19,"#ffffff",true,30);
+    }
+    function nextPage() {
+      doc.addPage(); masthead();
+      write(data.estudiante.nombre+"  ·  "+data.estudiante.codigo,x,98,total,10,INK,true);
+      y=126;
+    }
+    masthead();
     doc.roundedRect(x,100,total,94,7).fill(PALE);
     write(data.estudiante.nombre,x+12,110,total-24,15,INK,true);
     write("Código: "+data.estudiante.codigo+"  |  Ciclo: "+data.estudiante.ciclo+"  |  Turno: "+data.estudiante.turno,x+12,136,total-24,9,MUTED);
@@ -91,7 +101,7 @@ async function render(data) {
     write("Tipo de ficha",x+362,y+29,144,8,MUTED);
     y=284;
     function header(title){
-      if(y>bottom-65){doc.addPage();y=48;}
+      if(y>bottom-65){nextPage();}
       doc.rect(x,y,4,19).fill(BRAND);
       write(title,x+12,y+2,total-12,12,INK,true,20);
       y+=28;
@@ -99,16 +109,16 @@ async function render(data) {
     function table(title,cols,rows){
       header(title);
       function titles(){
-        doc.rect(x,y,total,26).fill(PALE);
+        doc.rect(x,y,total,26).fill(INK);
         let xpos=x;
-        for(const [label,w] of cols){write(label,xpos+4,y+7,w-8,7,INK,true,18);xpos+=w;}
+        for(const [label,w] of cols){write(label,xpos+4,y+7,w-8,7,"#ffffff",true,18);xpos+=w;}
         y+=28;
       }
       titles();
       if(!rows.length){write("Sin registros en el periodo seleccionado.",x+8,y+9,total-16,9,MUTED);y+=34;return;}
       for(let i=0;i<rows.length;i++){
         const row=rows[i],height=39;
-        if(y+height>bottom){doc.addPage();y=48;titles();}
+        if(y+height>bottom){nextPage();titles();}
         if(i%2===0)doc.rect(x,y,total,height).fill("#fbfcff");
         let xpos=x;
         row.forEach((value,j)=>{
@@ -131,7 +141,7 @@ async function render(data) {
     table("Historial de tareas por curso",
       [["Curso / asignatura",174],["Fecha",98],["Ciclo",91],["Calificación / estado",152]],
       data.tareas.map(t=>[t.curso,dateText(t.fecha),t.ciclo,taskGrade(t)]));
-    if(y+72>bottom){doc.addPage();y=48;}
+    if(y+72>bottom){nextPage();}
     doc.roundedRect(x,y,total,65,7).fill(PALE);
     write("AGRADECIMIENTO POR SU CONFIANZA",x+12,y+9,total-24,10,BRAND,true);
     write("Agradecemos al padre de familia o apoderado de "+data.estudiante.nombre+
@@ -140,7 +150,7 @@ async function render(data) {
     for(let i=pages.start;i<pages.start+pages.count;i++){
       doc.switchToPage(i);
       doc.font("Helvetica").fontSize(8).fillColor(MUTED)
-        .text("INGEMAT · Página "+(i+1)+" de "+pages.count,x,798,{width:total,align:"right"});
+        .text("INGEMAT · Página "+(i+1)+" de "+pages.count,x,779,{width:total,align:"right",height:14});
     }
     doc.end();
   });

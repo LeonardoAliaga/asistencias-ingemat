@@ -89,7 +89,7 @@ const styles = {
 };
 
 const ROW_HEIGHT = 30;
-const TITLE_HEIGHT = 40;
+const TITLE_HEIGHT = 68;
 const HEADER_HEIGHT = 35;
 const PADDING = 10;
 const COL_WIDTHS = [40, 300, 90, 150, 100];
@@ -292,7 +292,7 @@ async function generateReportImage(
 }
 
 // Shared renderer: retain the original fonts, widths, colors and row layout.
-function reportCanvas(sectionData, options = {}) {
+function reportCanvas(sectionData, options, logo) {
   const { title, rows, turno: sectionTurno } = sectionData;
 
   const dateHeader =
@@ -320,11 +320,13 @@ function reportCanvas(sectionData, options = {}) {
 
   let currentY = PADDING;
 
-  ctx.fillStyle = styles.title.text;
-  ctx.font = styles.title.font;
-  ctx.textAlign = "center";
-  ctx.textBaseline = "top";
-  ctx.fillText(title, canvasWidth / 2, currentY);
+  ctx.drawImage(logo,PADDING,currentY+5,105,105*logo.height/logo.width);
+  ctx.fillStyle = "#102c50";
+  ctx.fillRect(125,currentY,canvasWidth-125-PADDING,54);
+  ctx.fillStyle = "#ce323b"; ctx.fillRect(125,currentY,4,54);
+  ctx.fillStyle = "#ffffff"; ctx.font = "bold 16px sans-serif";
+  ctx.textAlign = "left"; ctx.textBaseline = "middle";
+  ctx.fillText(title,139,currentY+27,canvasWidth-155);
   currentY += TITLE_HEIGHT;
 
   ctx.font = styles.headerFont;
@@ -390,8 +392,9 @@ function reportCanvas(sectionData, options = {}) {
   return canvas;
 }
 
-function renderReportImage(sectionData, options = {}) {
-  return reportCanvas(sectionData, options).toBuffer("image/png");
+async function renderReportImage(sectionData, options = {}) {
+  const logo = await require("./report-brand").loadLogo();
+  return reportCanvas(sectionData, options, logo).toBuffer("image/png");
 }
 module.exports = {
   getExcelData,

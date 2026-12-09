@@ -155,6 +155,7 @@ function workbook(day, cycle = "", shift = "") {
     pattern: "solid",
     fgColor: { argb: "FF0A2240" },
   };
+  sheet.getRow(1).border = { bottom: { style: "medium", color: { argb: "FFCE323B" } } };
   sheet.views = [{ state: "frozen", ySplit: 1 }];
   sheet.autoFilter = "A1:G1";
   return wb;

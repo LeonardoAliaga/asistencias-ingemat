@@ -612,9 +612,10 @@ router.get("/:id/excel", async (req, res) => {
       titleCell.fill = {
         type: "pattern",
         pattern: "solid",
-        fgColor: { argb: "FF0A2240" },
+        fgColor: { argb: "FF102C50" },
       };
       titleCell.alignment = { horizontal: "center", vertical: "middle" };
+      titleCell.border = { bottom: { style: "medium", color: { argb: "FFCE323B" } } };
       sheet.getRow(1).height = 34;
 
       // Metadatos
@@ -1279,9 +1280,10 @@ router.get("/tareas/excel-salon", async (req, res) => {
     titleCell.fill = {
       type: "pattern",
       pattern: "solid",
-      fgColor: { argb: "FF0F172A" },
+      fgColor: { argb: "FF102C50" },
     };
     titleCell.alignment = { horizontal: "center", vertical: "middle" };
+    titleCell.border = { bottom: { style: "medium", color: { argb: "FFCE323B" } } };
     sheet.getRow(1).height = 32;
 
     // Fila 2: Subtítulo Informativo

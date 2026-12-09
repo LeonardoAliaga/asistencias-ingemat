@@ -45,12 +45,13 @@ async function convertPNG(buffer, format, breaks = []) {
     doc.on("end", () => resolve(Buffer.concat(chunks)));
     doc.on("error", reject);
   });
-  const scale = (595.28 - 64) / width,
-    maxHeight = Math.floor((841.89 - 88) / scale);
+  const scale = (595.28 - 64) / width;
+  const {logoPath, red} = require("./report-brand");
   let y = 0,
     page = 0;
   while (y < height) {
-    const limit = Math.min(height, y + maxHeight);
+    const top = page ? 73 : 32;
+    const limit = Math.min(height, y + Math.floor((785 - top) / scale));
     let end =
       limit === height
         ? height
@@ -91,7 +92,11 @@ async function convertPNG(buffer, format, breaks = []) {
       .getContext("2d")
       .drawImage(image, 0, y, width, end - y, 0, 0, width, end - y);
     doc.addPage();
-    doc.image(slice.toBuffer("image/png"), 32, 32, {
+    if (page) {
+      doc.image(logoPath,32,25,{fit:[77,33]});
+      doc.rect(32,63,531,1.5).fill(red);
+    }
+    doc.image(slice.toBuffer("image/png"), 32, top, {
       width: width * scale,
       height: (end - y) * scale,
     });

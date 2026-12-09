@@ -51,7 +51,8 @@ function priorRequest(examId, requestId, report, target) {
     status: records[0].status, target: { subject: target.subject },
   };
 }
-function enqueueSummary(input, req) {
+async function enqueueSummary(input, req) {
+  const logo = await require("./report-brand").loadLogo();
   const examId = String(input?.examId || "");
   const requestId = String(input?.requestId || "");
   if (!UUID.test(examId) || !UUID.test(requestId))
@@ -83,7 +84,7 @@ function enqueueSummary(input, req) {
   const attachments = [];
   try {
     for (const [index, page] of pages.entries()) {
-      const buffer = renderPage(report, page);
+      const buffer = renderPage(report, page, logo);
       const attachment = storage.save(
         buffer, "png",
         "Ranking_" + page.area.replace(/[^\p{L}\p{N} -]/gu,"").slice(0, 36)

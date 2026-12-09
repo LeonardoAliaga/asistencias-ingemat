@@ -3172,3 +3172,62 @@ test("optional profile crop can be framed, saved and removed on mobile and deskt
   await save();
   await expect(row.locator("img.person-photo")).toHaveCount(0);
 });
+
+test("carnets keep a uniform border across the batch and print at the original size", async ({ page }, info) => {
+  await login(page);
+  await navigate(page, "people");
+  await page.locator('[data-local-tab="cards"]').click();
+  await page.selectOption("#export-select-grupo", "ANUAL");
+  const download = async (id, filename) => {
+    const pending = page.waitForEvent("download");
+    await page.click(id);
+    const path = info.outputPath(filename);
+    await (await pending).saveAs(path);
+    return require("node:fs").readFileSync(path);
+  };
+  const pdf = await download("#btn-descargar-pdf", "Carnets_INGEMAT.pdf");
+  const matrices = [...pdf.toString("latin1").matchAll(/([\d.]+) 0 0 ([\d.]+) [\d.]+ [\d.]+ cm/g)];
+  expect(matrices.length).toBeGreaterThan(1);
+  for (const [,w,h] of matrices) {
+    expect(Number(w)*25.4/72).toBeCloseTo(54,2);
+    expect(Number(h)*25.4/72).toBeCloseTo(85.6,2);
+  }
+  const zip = await require("jszip").loadAsync(await download("#btn-descargar-zip", "carnets.zip"));
+  const {createCanvas,loadImage} = require("@napi-rs/canvas");
+  for (const item of Object.values(zip.files)) {
+    const image = await loadImage(await item.async("nodebuffer"));
+    expect([image.width,image.height]).toEqual([320,480]);
+    const ctx = createCanvas(320,480).getContext("2d");
+    ctx.drawImage(image,0,0);
+    expect([...ctx.getImageData(0,300,1,1).data]).toEqual([184,199,214,255]);
+    expect([...ctx.getImageData(1,300,1,1).data]).toEqual([238,243,249,255]);
+  }
+});
+
+test("academic report and ranking PNGs carry the navbar logo and readable headers", async ({page,context}, info) => {
+  await context.grantPermissions(["clipboard-read","clipboard-write"]);
+  await login(page);
+  const result = await page.evaluate(async () => {
+    const {crearCanvasReporteCompleto} = await import("/js/admin/evaluaciones/eval-reporte-alumno.js");
+    const {copiarRankingAlPortapapeles} = await import("/js/admin/evaluaciones/eval-ranking.js");
+    const est = {nombre:"Ana Vargas",codigo:"DEMO001",ciclo:"Anual",turno:"Mañana"};
+    const row = {nombreEstudiante:est.nombre,posicion:1,correctas:25,incorrectas:3,enBlanco:2,puntajeTotal:96,titulo:"Simulacro semanal",fecha:"2026-12-07"};
+    const report = await crearCanvasReporteCompleto(est,[row],[]);
+    const copied = new Promise(resolve => { window.alert = resolve; });
+    await copiarRankingAlPortapapeles({titulo:row.titulo,ciclo:est.ciclo,fecha:row.fecha},[row]);
+    await copied;
+    const [item] = await navigator.clipboard.read();
+    const bitmap = await createImageBitmap(await item.getType("image/png"));
+    const ranking = document.createElement("canvas");
+    ranking.width = bitmap.width; ranking.height = bitmap.height;
+    ranking.getContext("2d").drawImage(bitmap,0,0);
+    return [report,ranking].map(c => ({
+      accent:Array.from(c.getContext("2d").getImageData(205,40,1,1).data),
+      png:c.toDataURL().split(",")[1]
+    }));
+  });
+  for (const [index,image] of result.entries()) {
+    expect(image.accent).toEqual([206,50,59,255]);
+    require("node:fs").writeFileSync(info.outputPath(index ? "Ranking.png" : "Reporte.png"),Buffer.from(image.png,"base64"));
+  }
+});

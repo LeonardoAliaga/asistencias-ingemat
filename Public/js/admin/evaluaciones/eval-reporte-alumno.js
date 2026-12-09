@@ -1,3 +1,4 @@
+import { drawReportHeader } from "../common/report-header.js";
 // Public/js/admin/evaluaciones/eval-reporte-alumno.js
 
 import { evalState } from "./eval-state.js";
@@ -155,7 +156,7 @@ export function setupBuscadorReporteAlumno() {
           "Selecciona una semana para reducir el tamaño del reporte.",
         );
       const { openStudentReport } = await import("../report-whatsapp.js");
-      const canvas = crearCanvasReporteCompleto(
+      const canvas = await crearCanvasReporteCompleto(
         report.estudiante,
         report.evalHist,
         report.tareaHist,
@@ -259,7 +260,7 @@ export async function generarFichaAlumnoPDF(est, evalHist, tareaHist, semanaLabe
 }
 
 // Generador de Imagen de Reporte Exclusivo de Tareas (Entregadas y No Entregadas) para Copiar al Portapapeles
-export function copiarReporteTareasImagen(
+export async function copiarReporteTareasImagen(
   est,
   tareaHist = [],
   semanaLabel = null,
@@ -278,28 +279,10 @@ export function copiarReporteTareasImagen(
   const ctx = canvas.getContext("2d");
 
   // Fondo Hueso
-  ctx.fillStyle = "#FDFBF7";
+  ctx.fillStyle = "#F5F8FC";
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-  // Barra de Acento Superior
-  ctx.fillStyle = "#B72107";
-  ctx.fillRect(0, 0, canvasWidth, 12);
-
-  // Encabezado Institucional
-  ctx.fillStyle = "#0F172A";
-  ctx.font = "bold 28px 'Segoe UI', Tahoma, sans-serif";
-  ctx.textAlign = "center";
-  ctx.fillText("ACADEMIA PREUNIVERSITARIA INGEMAT", canvasWidth / 2, 48);
-
-  ctx.fillStyle = "#B72107";
-  ctx.font = "bold 18px 'Segoe UI', Tahoma, sans-serif";
-  ctx.fillText(
-    semanaLabel
-      ? "CONTROL SEMANAL DE ENTREGA DE TAREAS"
-      : "CONTROL Y REPORTE DE ENTREGA DE TAREAS",
-    canvasWidth / 2,
-    75,
-  );
+  await drawReportHeader(ctx, semanaLabel ? "Entrega semanal de tareas" : "Reporte de tareas");
 
   const hoyStr = new Date().toLocaleDateString("es-PE", {
     year: "numeric",
@@ -325,10 +308,10 @@ export function copiarReporteTareasImagen(
     1,
   );
 
-  ctx.fillStyle = "#0F172A";
+  ctx.fillStyle = "#102C50";
   ctx.font = "bold 16px 'Segoe UI', Tahoma, sans-serif";
   ctx.textAlign = "left";
-  ctx.fillText(`Estudiante: ${est.nombre || "Estudiante"}`, startX + 16, 116);
+  ctx.fillText(`Estudiante: ${est.nombre || "Estudiante"}`, startX + 16, 116, tableWidth * 0.55);
 
   ctx.fillStyle = "#475569";
   ctx.font = "13px 'Segoe UI', Tahoma, sans-serif";
@@ -339,7 +322,7 @@ export function copiarReporteTareasImagen(
   );
 
   ctx.textAlign = "right";
-  ctx.fillStyle = "#B72107";
+  ctx.fillStyle = "#102C50";
   ctx.font = "bold 13px 'Segoe UI', Tahoma, sans-serif";
   ctx.fillText(
     `${semanaLabel ? "Semana" : "Periodo"}: ${rangoFechas}`,
@@ -383,7 +366,7 @@ export function copiarReporteTareasImagen(
   ctx.fillStyle = "#64748B";
   ctx.font = "bold 11px 'Segoe UI', sans-serif";
   ctx.fillText("TOTAL TAREAS", startX + kpiW / 2, kpiY + 18);
-  ctx.fillStyle = "#0F172A";
+  ctx.fillStyle = "#102C50";
   ctx.font = "bold 18px 'Segoe UI', sans-serif";
   ctx.fillText(String(totalT), startX + kpiW / 2, kpiY + 38);
 
@@ -416,9 +399,9 @@ export function copiarReporteTareasImagen(
 
   // Encabezado de la Tabla
   const tableStartY = 222;
-  ctx.fillStyle = "#B72107";
+  ctx.fillStyle = "#102C50";
   ctx.fillRect(startX, tableStartY, tableWidth, tableHeaderHeight);
-  ctx.strokeStyle = "#991B1B";
+  ctx.strokeStyle = "#102C50";
   ctx.lineWidth = 1;
   ctx.strokeRect(startX, tableStartY, tableWidth, tableHeaderHeight);
 
@@ -482,9 +465,9 @@ export function copiarReporteTareasImagen(
 
       // Curso
       ctx.textAlign = "left";
-      ctx.fillStyle = "#0F172A";
+      ctx.fillStyle = "#102C50";
       ctx.font = "bold 14px 'Segoe UI', sans-serif";
-      ctx.fillText(t.curso || "N/A", startX + 75, currentY + 24);
+      ctx.fillText(t.curso || "N/A", startX + 75, currentY + 24, 280);
 
       // Fecha
       ctx.textAlign = "center";
@@ -546,7 +529,7 @@ export function copiarReporteTareasImagen(
 }
 
 // Generador de Imagen de Reporte Consolidado Completo (Evaluaciones + Tareas) para Copiar al Portapapeles
-export function crearCanvasReporteCompleto(
+export async function crearCanvasReporteCompleto(
   est,
   evalHist = [],
   tareaHist = [],
@@ -590,28 +573,10 @@ export function crearCanvasReporteCompleto(
   const ctx = canvas.getContext("2d");
 
   // Fondo Hueso
-  ctx.fillStyle = "#FDFBF7";
+  ctx.fillStyle = "#F5F8FC";
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-  // Barra de Acento Superior
-  ctx.fillStyle = "#B72107";
-  ctx.fillRect(0, 0, canvasWidth, 12);
-
-  // Encabezado Institucional
-  ctx.fillStyle = "#0F172A";
-  ctx.font = "bold 30px 'Segoe UI', Tahoma, sans-serif";
-  ctx.textAlign = "center";
-  ctx.fillText("ACADEMIA PREUNIVERSITARIA INGEMAT", canvasWidth / 2, 48);
-
-  ctx.fillStyle = "#B72107";
-  ctx.font = "bold 19px 'Segoe UI', Tahoma, sans-serif";
-  ctx.fillText(
-    semanaLabel
-      ? "FICHA SEMANAL INTEGRAL DE DESEMPEÑO"
-      : "FICHA CONSOLIDADA INTEGRAL DE DESEMPEÑO",
-    canvasWidth / 2,
-    76,
-  );
+  await drawReportHeader(ctx, semanaLabel ? "Reporte académico semanal" : "Reporte académico consolidado");
 
   // Tarjeta de Información del Estudiante
   const startX = 40;
@@ -628,10 +593,10 @@ export function crearCanvasReporteCompleto(
     1,
   );
 
-  ctx.fillStyle = "#0F172A";
+  ctx.fillStyle = "#102C50";
   ctx.font = "bold 17px 'Segoe UI', Tahoma, sans-serif";
   ctx.textAlign = "left";
-  ctx.fillText(`Estudiante: ${est.nombre || "Estudiante"}`, startX + 18, 120);
+  ctx.fillText(`Estudiante: ${est.nombre || "Estudiante"}`, startX + 18, 120, tableWidth * 0.55);
 
   ctx.fillStyle = "#475569";
   ctx.font = "13.5px 'Segoe UI', Tahoma, sans-serif";
@@ -642,7 +607,7 @@ export function crearCanvasReporteCompleto(
   );
 
   ctx.textAlign = "right";
-  ctx.fillStyle = "#B72107";
+  ctx.fillStyle = "#102C50";
   ctx.font = "bold 13.5px 'Segoe UI', Tahoma, sans-serif";
   ctx.fillText(
     `${semanaLabel ? "Semana" : "Periodo"}: ${rangoFechas}`,
@@ -690,7 +655,7 @@ export function crearCanvasReporteCompleto(
   ctx.fillStyle = "#64748B";
   ctx.font = "bold 10.5px 'Segoe UI', sans-serif";
   ctx.fillText("EXÁMENES RENDIDOS", startX + kpiW / 2, kpiY + 17);
-  ctx.fillStyle = "#B72107";
+  ctx.fillStyle = "#102C50";
   ctx.font = "bold 18px 'Segoe UI', sans-serif";
   ctx.fillText(String(evalHist.length), startX + kpiW / 2, kpiY + 38);
 
@@ -700,7 +665,7 @@ export function crearCanvasReporteCompleto(
   ctx.fillStyle = "#64748B";
   ctx.font = "bold 10.5px 'Segoe UI', sans-serif";
   ctx.fillText("PROMEDIO PUNTAJE", k2X + kpiW / 2, kpiY + 17);
-  ctx.fillStyle = "#0F172A";
+  ctx.fillStyle = "#102C50";
   ctx.font = "bold 18px 'Segoe UI', sans-serif";
   ctx.fillText(`${promPts} pts`, k2X + kpiW / 2, kpiY + 38);
 
@@ -725,10 +690,10 @@ export function crearCanvasReporteCompleto(
   let currentY = kpiY + kpiH + 18;
 
   // SECCIÓN 1: HISTORIAL DE EVALUACIONES
-  ctx.fillStyle = "#B72107";
+  ctx.fillStyle = "#102C50";
   ctx.fillRect(startX, currentY, 5, 20);
 
-  ctx.fillStyle = "#0F172A";
+  ctx.fillStyle = "#102C50";
   ctx.font = "bold 15px 'Segoe UI', sans-serif";
   ctx.textAlign = "left";
   ctx.fillText(
@@ -739,7 +704,7 @@ export function crearCanvasReporteCompleto(
 
   currentY += 26;
 
-  ctx.fillStyle = "#0F172A";
+  ctx.fillStyle = "#102C50";
   ctx.fillRect(startX, currentY, tableWidth, tableHeaderHeight);
   ctx.strokeStyle = "#334155";
   ctx.lineWidth = 1;
@@ -782,9 +747,9 @@ export function crearCanvasReporteCompleto(
   } else {
     evalHist.forEach((e, idx) => {
       let bgRow = idx % 2 === 0 ? "#FFFFFF" : "#F8FAFC";
-      if (e.posicion === 1) bgRow = "#FEF9C3";
+      if (e.posicion === 1) bgRow = "#e4edf8";
       else if (e.posicion === 2) bgRow = "#F1F5F9";
-      else if (e.posicion === 3) bgRow = "#FFEDD5";
+      else if (e.posicion === 3) bgRow = "#f5f8fc";
 
       ctx.fillStyle = bgRow;
       ctx.fillRect(startX, currentY, tableWidth, rowHeight);
@@ -812,14 +777,14 @@ export function crearCanvasReporteCompleto(
       else if (e.posicion === 2) posText = "🥈 2°";
       else if (e.posicion === 3) posText = "🥉 3°";
 
-      ctx.fillStyle = "#0F172A";
+      ctx.fillStyle = "#102C50";
       ctx.textAlign = "center";
       ctx.font = "bold 13.5px 'Segoe UI', sans-serif";
       ctx.fillText(posText, startX + 45, currentY + 24);
 
       ctx.textAlign = "left";
       ctx.font = "bold 13.5px 'Segoe UI', sans-serif";
-      ctx.fillText(e.titulo || "Evaluación", startX + 105, currentY + 24);
+      ctx.fillText(e.titulo || "Evaluación", startX + 105, currentY + 24, 395);
 
       ctx.textAlign = "center";
       ctx.font = "13px 'Segoe UI', sans-serif";
@@ -838,7 +803,7 @@ export function crearCanvasReporteCompleto(
       ctx.font = "13px 'Segoe UI', sans-serif";
       ctx.fillText(String(e.enBlanco || 0), startX + 880, currentY + 24);
 
-      ctx.fillStyle = "#B72107";
+      ctx.fillStyle = "#102C50";
       ctx.font = "bold 14px 'Segoe UI', sans-serif";
       ctx.fillText(`${e.puntajeTotal} pts`, startX + 965, currentY + 24);
 
@@ -849,10 +814,10 @@ export function crearCanvasReporteCompleto(
   }
 
   // SECCIÓN 2: HISTORIAL DE TAREAS
-  ctx.fillStyle = "#B72107";
+  ctx.fillStyle = "#102C50";
   ctx.fillRect(startX, currentY, 5, 20);
 
-  ctx.fillStyle = "#0F172A";
+  ctx.fillStyle = "#102C50";
   ctx.font = "bold 15px 'Segoe UI', sans-serif";
   ctx.textAlign = "left";
   ctx.fillText(
@@ -863,9 +828,9 @@ export function crearCanvasReporteCompleto(
 
   currentY += 26;
 
-  ctx.fillStyle = "#B72107";
+  ctx.fillStyle = "#102C50";
   ctx.fillRect(startX, currentY, tableWidth, tableHeaderHeight);
-  ctx.strokeStyle = "#991B1B";
+  ctx.strokeStyle = "#102C50";
   ctx.lineWidth = 1;
   ctx.strokeRect(startX, currentY, tableWidth, tableHeaderHeight);
 
@@ -926,9 +891,9 @@ export function crearCanvasReporteCompleto(
       ctx.fillText(String(idx + 1), startX + 35, currentY + 24);
 
       ctx.textAlign = "left";
-      ctx.fillStyle = "#0F172A";
+      ctx.fillStyle = "#102C50";
       ctx.font = "bold 13.5px 'Segoe UI', sans-serif";
-      ctx.fillText(t.curso || "N/A", startX + 85, currentY + 24);
+      ctx.fillText(t.curso || "N/A", startX + 85, currentY + 24, 315);
 
       ctx.textAlign = "center";
       ctx.fillStyle = "#334155";
@@ -980,7 +945,7 @@ export function crearCanvasReporteCompleto(
     1,
   );
 
-  ctx.fillStyle = "#B72107";
+  ctx.fillStyle = "#102C50";
   ctx.font = "bold 13px 'Segoe UI', sans-serif";
   ctx.textAlign = "center";
   ctx.fillText(
@@ -1005,13 +970,13 @@ export function crearCanvasReporteCompleto(
   return canvas;
 }
 
-export function copiarReporteCompletoImagen(
+export async function copiarReporteCompletoImagen(
   est,
   evalHist = [],
   tareaHist = [],
   semanaLabel = null,
 ) {
-  const canvas = crearCanvasReporteCompleto(
+  const canvas = await crearCanvasReporteCompleto(
     est,
     evalHist,
     tareaHist,

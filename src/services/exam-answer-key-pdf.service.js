@@ -1,9 +1,8 @@
 const PDFDocument = require("pdfkit");
-const path = require("node:path");
+const {logoPath: logo, red: accent, navy: ink} = require("./report-brand");
 const { normalizeDefinition } = require("./grading.service");
 const { AppError } = require("../utils/errors");
 
-const logo = path.join(__dirname, "../../Public/img/logo-examen.png");
 const columns = 4;
 const questionsPerPage = columns * 34;
 
@@ -39,8 +38,6 @@ function makeAnswerKeyPDF(exam) {
 
     const margin = 40;
     const date = exam.fecha.split("-").reverse().join("/");
-    const accent = "#B72107";
-    const ink = "#12233E";
     const muted = "#46566B";
     for (const [index, { form, start, questions }] of pages.entries()) {
       doc.addPage();

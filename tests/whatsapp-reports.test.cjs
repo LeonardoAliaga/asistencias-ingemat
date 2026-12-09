@@ -291,7 +291,7 @@ test("PNG and paginated PDF reports persist privately and identical request IDs 
       assert.equal(file.bytes.subarray(0, 5).toString(), "%PDF-");
       // Documento académico real, no una imagen envuelta en páginas PDF.
       assert.match(file.bytes.toString("latin1"), /\/Type \/Page\b/);
-      assert.doesNotMatch(file.bytes.toString("latin1"), /\/Subtype \/Image\b/);
+      assertNativeBrandedPDF(file.bytes);
       if (process.env.INGEMAT_REPORT_QA_DIR) {
         fs.mkdirSync(process.env.INGEMAT_REPORT_QA_DIR, { recursive: true });
         fs.writeFileSync(
@@ -482,7 +482,7 @@ test("descarga y WhatsApp comparten el mismo PDF académico con tablas reales", 
   const message=await admin("/api/v2/whatsapp/reports/"+sent.data.id+"/file");
   assert.equal(message.status,200);
   assert(message.bytes.equals(download.bytes),"La descarga y el envío deben generar el mismo documento.");
-  assert.doesNotMatch(download.bytes.toString("latin1"),/\/Subtype \/Image\b/);
+  assertNativeBrandedPDF(download.bytes);
   assert.equal((await guest("/api/evaluaciones/reporte-estudiante/WA01/pdf")).status,401);
 });
 test("envío por lote valida el ciclo, el consentimiento, el tamaño y la identidad del lote", async () => {
@@ -523,7 +523,7 @@ test("envío por lote valida el ciclo, el consentimiento, el tamaño y la identi
   assert(entries[1].next_attempt_at>=startedAt+12_000,"El segundo aviso debe tener la espera programada.");
   const first=await admin("/api/v2/whatsapp/reports/"+sent.data.results[0].id+"/file");
   assert.equal(first.status,200);
-  assert.doesNotMatch(first.bytes.toString("latin1"),/\/Subtype \/Image\b/);
+  assertNativeBrandedPDF(first.bytes);
   // Otro lote no debe adelantarse a los reportes que ya tienen un turno asignado.
   const another=await admin("/api/v2/whatsapp/batch-student-reports",{
     method:"POST",
@@ -625,7 +625,7 @@ test("ranking por área genera PNG por alumno, sin códigos, y se envía como me
   assert.notEqual(repeated.data.id,first.data.id);
   db.prepare("UPDATE outbox SET status='accepted' WHERE id IN (?,?)").run(...repeated.data.ids);
 });
-test("una imagen por área y paginación de rankings extensos, conservando empates", () => {
+test("una imagen por área y paginación de rankings extensos, conservando empates", async () => {
   const { groupPages, renderPage, PAGE_ROWS }=require("../src/services/exam-ranking-image.service");
   const report={
     exam:{titulo:"SIMULACRO",ciclo:"ANUAL",fecha:"2026-11-11",
@@ -648,10 +648,17 @@ test("una imagen por área y paginación de rankings extensos, conservando empat
   assert.equal(pages[0].rows[2].position,3);
   assert.equal(pages[1].rows[0].position,PAGE_ROWS+1);
   for(const page of pages){
-    const buffer=renderPage(report,page);
+    const buffer=renderPage(report,page,await require("../src/services/report-brand").loadLogo());
     assert.equal(buffer.subarray(0,8).toString("hex"),"89504e470d0a1a0a");
     assert.equal(buffer.readUInt32BE(16),1320);
     assert(buffer.readUInt32BE(20)>250);
     assert(!page.rows.some(r=>Object.hasOwn(r,"codigoEstudiante")));
   }
 });
+
+function assertNativeBrandedPDF(bytes) {
+  const pdf = bytes.toString("latin1");
+  assert.equal([...pdf.matchAll(/\/Subtype \/Image\b/g)].length, 1, "Solo el logo se incrusta como imagen");
+  assert.match(pdf, /\bBT\s/);
+  assert.match(pdf, /\bTJ\b/);
+}

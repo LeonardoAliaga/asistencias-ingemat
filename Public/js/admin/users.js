@@ -161,36 +161,6 @@ function agregarEventosBarcode() {
   });
 }
 
-// Dibuja un rectángulo redondeado en canvas (helper simple)
-function roundRect(ctx, x, y, width, height, radius, fill, stroke) {
-  if (typeof radius === "undefined") radius = 5;
-  if (typeof radius === "number") {
-    radius = { tl: radius, tr: radius, br: radius, bl: radius };
-  } else {
-    var defaultRadius = { tl: 0, tr: 0, br: 0, bl: 0 };
-    for (var side in defaultRadius)
-      radius[side] = radius[side] || defaultRadius[side];
-  }
-  ctx.beginPath();
-  ctx.moveTo(x + radius.tl, y);
-  ctx.lineTo(x + width - radius.tr, y);
-  ctx.quadraticCurveTo(x + width, y, x + width, y + radius.tr);
-  ctx.lineTo(x + width, y + height - radius.br);
-  ctx.quadraticCurveTo(
-    x + width,
-    y + height,
-    x + width - radius.br,
-    y + height,
-  );
-  ctx.lineTo(x + radius.bl, y + height);
-  ctx.quadraticCurveTo(x, y + height, x, y + height - radius.bl);
-  ctx.lineTo(x, y + radius.tl);
-  ctx.quadraticCurveTo(x, y, x + radius.tl, y);
-  ctx.closePath();
-  if (fill) ctx.fill();
-  if (stroke) ctx.stroke();
-}
-
 function mostrarBarcodeModal(codigo) {
   const modal = document.getElementById("barcode-modal");
   const canvas = document.getElementById("barcode-canvas");
@@ -209,157 +179,15 @@ function mostrarBarcodeModal(codigo) {
 
   txt.textContent = `${getFullNameClient(user)} (${codigo})`;
 
-  // Prepare canvas for vertical card
-  const ctx = canvas.getContext("2d");
-  const W = 320; // vertical card width
-  const H = 480; // vertical card height
-  canvas.width = W;
-  canvas.height = H;
-
-  const logo = new Image();
-  logo.src = "../img/Logo 1x4 b&w.svg";
-
-  const primary = "#0A2240"; // proyecto (puedes reemplazar)
-  const accent = "#F2B705"; // acento suave
-  const bg = "#FFFFFF";
-
-  const drawCard = (photo) => {
-    const padding = 18;
-    ctx.clearRect(0, 0, W, H);
-
-    // Card background with subtle border
-    ctx.fillStyle = bg;
-    roundRect(ctx, 6, 6, W - 12, H - 12, 12, true, true);
-    ctx.fillStyle = "#f8f9fb";
-    ctx.fillRect(8, 8, W - 16, H - 16);
-
-    let y = 24;
-
-    // Logo centered
-    const logoMaxW = 180;
-    const logoMaxH = 90;
-    if (logo.complete && logo.naturalWidth) {
-      const ratio = logo.naturalWidth / logo.naturalHeight;
-      let logoW = logoMaxW;
-      let logoH = Math.round(logoW / ratio);
-      if (logoH > logoMaxH) {
-        logoH = logoMaxH;
-        logoW = Math.round(logoH * ratio);
-      }
-      ctx.drawImage(logo, photo ? 25 : W / 2 - logoW / 2, y, logoW, logoH);
-      drawPortrait(ctx, photo, y);
-      y += logoH + 14;
-    }
-
-    // Title area (small band)
-    ctx.fillStyle = primary;
-    ctx.fillRect(20, y - 6, W - 40, 28);
-    ctx.fillStyle = "#fff";
-    ctx.font = "bold 12px Arial";
-    ctx.textAlign = "center";
-    ctx.fillText("CARNET - ACADEMIA INGEMAT", W / 2, y + 14);
-    y += 36;
-
-    // Nombre
-    ctx.fillStyle = "#666";
-    ctx.font = "bold 11px Arial";
-    ctx.textAlign = "left";
-    ctx.fillText("NOMBRE:", 28, y);
-    y += 18;
-    ctx.fillStyle = primary;
-    ctx.font = "bold 18px Arial";
-    ctx.fillText(user.nombre ? user.nombre.toUpperCase() : "-", 28, y);
-    y += 28;
-
-    // Apellido
-    ctx.fillStyle = "#666";
-    ctx.font = "bold 11px Arial";
-    ctx.fillText("APELLIDO:", 28, y);
-    y += 18;
-    ctx.fillStyle = primary;
-    ctx.font = "bold 18px Arial";
-    ctx.fillText(user.apellido ? user.apellido.toUpperCase() : "-", 28, y);
-    y += 34;
-
-    // Si es docente mostramos cargo; si no mostramos ciclo y turno
-    if (user.rol === "docente") {
-      ctx.fillStyle = "#666";
-      ctx.font = "bold 11px Arial";
-      ctx.fillText("CARGO:", 28, y);
-      y += 18;
-      ctx.fillStyle = primary;
-      ctx.font = "bold 13px Arial";
-      ctx.fillText("DOCENTE", 28, y);
-      y += 34;
-    } else {
-      ctx.fillStyle = "#666";
-      ctx.font = "bold 11px Arial";
-      ctx.fillText("CICLO Y TURNO:", 28, y);
-      y += 18;
-      ctx.fillStyle = "#333";
-      ctx.font = "bold 13px Arial";
-      ctx.fillText(
-        `${(user.ciclo || "").toString().toUpperCase()} - ${user.turno || ""}`,
-        28,
-        y,
-      );
-      y += 34;
-    }
-
-    // Divider
-    ctx.strokeStyle = "#e6e9ee";
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(24, y);
-    ctx.lineTo(W - 24, y);
-    ctx.stroke();
-    y += 18;
-
-    // Código big text
-    ctx.fillStyle = "#666";
-    ctx.font = "bold 11px Arial";
-    ctx.textAlign = "left";
-    ctx.fillText("CÓDIGO:", 28, y);
-    y += 16;
-    ctx.fillStyle = "#000";
-    ctx.font = "bold 20px monospace";
-    ctx.textAlign = "center";
-    ctx.fillText(user.codigo || "-", W / 2, y);
-    y += 28;
-
-    // Barcode larger (centrado)
-    const tmp = document.createElement("canvas");
-    tmp.width = W - 56;
-    tmp.height = 110;
-    JsBarcode(tmp, user.codigo || "", {
-      format: "CODE128",
-      displayValue: true,
-      fontSize: 18,
-      height: 90,
-      margin: 6,
-    });
-    const barcodeX = Math.round((W - tmp.width) / 2);
-    ctx.drawImage(tmp, barcodeX, y);
-    y += tmp.height + 8;
-    ctx.textAlign = "start";
-
-    // Footer small
-    ctx.fillStyle = "#999";
-    ctx.font = "10px Arial";
-    ctx.textAlign = "center";
-    ctx.fillText("Academia INGEMAT", W / 2, H - 18);
-
-    // Prepare download
-    const dataURL = canvas.toDataURL("image/png");
-    download.href = dataURL;
-    download.download = `carnet-${user.codigo}.png`;
-  };
-
+  canvas.width = CARD_WIDTH;
+  canvas.height = CARD_HEIGHT;
   canvas.dataset.cardCode = codigo;
   download.removeAttribute("href");
-  ctx.clearRect(0, 0, W, H);
-  Promise.all([logo.decode().catch(() => null), loadPortrait(user)]).then(([, photo]) => {
-    if (canvas.dataset.cardCode === codigo) drawCard(photo);
+  Promise.all([loadCardLogo(), loadPortrait(user)]).then(([logo, photo]) => {
+    if (canvas.dataset.cardCode !== codigo) return;
+    drawCard(canvas, user, logo, photo);
+    download.href = canvas.toDataURL("image/png");
+    download.download = `carnet-${user.codigo}.png`;
   });
 
   modal.style.display = "block";
@@ -1294,7 +1122,7 @@ async function procesarDescarga(tipo) {
   try {
     // 4. Cargar recursos previos (Logo) una sola vez
     actualizarProgreso(0, "Cargando recursos...");
-    const logoImg = await cargarImagenPromesa("../img/Logo 1x4 b&w.svg");
+    const logoImg = await loadCardLogo();
 
     // 5. Inicializar contenedores
     let zip = null;
@@ -1321,9 +1149,9 @@ async function procesarDescarga(tipo) {
 
     // Canvas temporal
     const canvasTemp = document.createElement("canvas");
-    canvasTemp.width = 320;
-    canvasTemp.height = 480;
-    const ctx = canvasTemp.getContext("2d");
+    const resolution = tipo === "pdf" ? 3 : 1;
+    canvasTemp.width = CARD_WIDTH * resolution;
+    canvasTemp.height = CARD_HEIGHT * resolution;
 
     // 6. Bucle de Generación
     const total = usuariosAProcesar.length;
@@ -1341,7 +1169,7 @@ async function procesarDescarga(tipo) {
       }
 
       // Dibujar
-      dibujarCarnetEnContexto(ctx, usuario, logoImg, 320, 480, await loadPortrait(usuario));
+      drawCard(canvasTemp, usuario, logoImg, await loadPortrait(usuario));
       const imgData = canvasTemp.toDataURL("image/png");
 
       if (tipo === "zip") {
@@ -1357,7 +1185,7 @@ async function procesarDescarga(tipo) {
         const xPos = marginX + col * (cardW_mm + gapX);
         const yPos = marginY + row * (cardH_mm + gapY);
 
-        pdfDoc.addImage(imgData, "PNG", xPos, yPos, cardW_mm, cardH_mm);
+        pdfDoc.addImage(imgData, "PNG", xPos, yPos, cardW_mm, cardH_mm, undefined, "FAST");
 
         col++;
         if (col >= 3) {
@@ -1447,155 +1275,100 @@ function downloadBlob(blob, filename) {
 function loadPortrait(user) {
   return user.foto ? cargarImagenPromesa(user.foto).catch(() => null) : null;
 }
-function drawPortrait(ctx, image, y) {
-  if (!image) return;
-  ctx.save();
-  ctx.beginPath();
-  ctx.arc(258, y+23, 23, 0, Math.PI*2);
-  ctx.clip();
-  ctx.drawImage(image, 235, y, 46, 46);
-  ctx.restore();
-}
-function dibujarCarnetEnContexto(ctx, user, logoImg, W, H, photo) {
-  const primary = "#0A2240";
-  const bg = "#FFFFFF";
-
-  ctx.clearRect(0, 0, W, H);
-
-  // Fondo
-  ctx.fillStyle = bg;
-  roundRect(ctx, 6, 6, W - 12, H - 12, 12, true, true);
-  ctx.fillStyle = "#f8f9fb";
-  ctx.fillRect(8, 8, W - 16, H - 16);
-
-  let y = 24;
-
-  // Logo
-  const logoMaxW = 180;
-  const logoMaxH = 90;
-  if (logoImg) {
-    const ratio = logoImg.naturalWidth / logoImg.naturalHeight;
-    let logoW = logoMaxW;
-    let logoH = Math.round(logoW / ratio);
-    if (logoH > logoMaxH) {
-      logoH = logoMaxH;
-      logoW = Math.round(logoH * ratio);
-    }
-    ctx.drawImage(logoImg, photo ? 25 : W / 2 - logoW / 2, y, logoW, logoH);
-    drawPortrait(ctx, photo, y);
-    y += logoH + 14;
-  }
-
-  // Título
-  ctx.fillStyle = primary;
-  ctx.fillRect(20, y - 6, W - 40, 28);
-  ctx.fillStyle = "#fff";
-  ctx.font = "bold 12px Arial";
-  ctx.textAlign = "center";
-  ctx.fillText("CARNET - ACADEMIA INGEMAT", W / 2, y + 14);
-  y += 36;
-
-  // Datos Helper
-  const drawField = (label, value, isRole = false) => {
-    ctx.fillStyle = "#666";
-    ctx.font = "bold 11px Arial";
-    ctx.textAlign = "left";
-    ctx.fillText(label, 28, y);
-    y += 18;
-    ctx.fillStyle = isRole ? "#333" : primary;
-    ctx.font = isRole ? "bold 13px Arial" : "bold 18px Arial";
-    let valStr = value ? value.toUpperCase() : "-";
-    if (valStr.length > 22) valStr = valStr.substring(0, 22) + "...";
-    ctx.fillText(valStr, 28, y);
-    y += isRole ? 34 : 28;
-  };
-
-  drawField("NOMBRE:", user.nombre);
-
-  y += 6;
-  drawField("APELLIDO:", user.apellido);
-  y += 6;
-
-  if (user.rol === "docente") {
-    drawField("CARGO:", "DOCENTE", true);
-  } else {
-    drawField(
-      "CICLO Y TURNO:",
-      `${(user.ciclo || "").toString().toUpperCase()} - ${user.turno || ""}`,
-      true,
-    );
-  }
-
-  // Divider
-  ctx.strokeStyle = "#e6e9ee";
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.moveTo(24, y);
-  ctx.lineTo(W - 24, y);
-  ctx.stroke();
-  y += 18;
-
-  // Código
-  ctx.fillStyle = "#666";
-  ctx.font = "bold 11px Arial";
-  ctx.textAlign = "left";
-  ctx.fillText("CÓDIGO:", 28, y);
-  y += 16;
-  ctx.fillStyle = "#000";
-  ctx.font = "bold 20px monospace";
-  ctx.textAlign = "center";
-  ctx.fillText(user.codigo || "-", W / 2, y);
-  y += 28;
-
-  // Barcode
-  const barcodeCanvas = document.createElement("canvas");
-  try {
-    JsBarcode(barcodeCanvas, user.codigo || "0000", {
-      format: "CODE128",
-      displayValue: true,
-      fontSize: 18,
-      height: 90,
-      margin: 6,
-      background: "#f8f9fb",
-    });
-    const barcodeX = Math.round((W - barcodeCanvas.width) / 2);
-    ctx.drawImage(barcodeCanvas, barcodeX, y);
-    y += barcodeCanvas.height + 8;
-  } catch (e) {
-    console.warn("Error generando barcode para", user.codigo);
-  }
-
-  // Footer
-  ctx.textAlign = "start";
-  ctx.fillStyle = "#999";
-  ctx.font = "10px Arial";
-  ctx.textAlign = "center";
-  ctx.fillText("Academia INGEMAT", W / 2, H - 18);
+const CARD_WIDTH = 320;
+const CARD_HEIGHT = 480;
+let cardLogo;
+function loadCardLogo() {
+  cardLogo ??= cargarImagenPromesa("/img/logo-examen.png").catch(() => {
+    cardLogo = null;
+    return null;
+  });
+  return cardLogo;
 }
 
-// --- UTILIDADES EXPORTADAS PARA GENERACIÓN DE CARNETS ---
-
-/**
- * Genera el Base64 del carnet de un usuario específico.
- */
-export async function generarCarnetBase64(usuario) {
-  // 1. Cargar logo
-  let logoImg;
-  try {
-    logoImg = await cargarImagenPromesa("../img/Logo 1x4 b&w.svg");
-  } catch (e) {
-    console.warn("Logo no cargó, generando sin logo.");
-  }
-
-  const canvas = document.createElement("canvas");
-  const W = 320;
-  const H = 480;
-  canvas.width = W;
-  canvas.height = H;
+function drawCard(canvas, user, logo, photo) {
   const ctx = canvas.getContext("2d");
+  const scale = canvas.width / CARD_WIDTH;
+  ctx.save();
+  try {
+    ctx.setTransform(scale, 0, 0, scale, 0, 0);
+    const navy = "#102c50";
+    function block(x, y, w, h, color) {
+      ctx.fillStyle = color;
+      ctx.fillRect(x, y, w, h);
+    }
+    function text(value, x, y, font, color, width, align = "left") {
+      ctx.fillStyle = color;
+      ctx.font = font;
+      ctx.textAlign = align;
+      ctx.textBaseline = "middle";
+      ctx.fillText(value, x, y, width);
+    }
 
-  // Reutilizamos la función de dibujo interna
-  dibujarCarnetEnContexto(ctx, usuario, logoImg, W, H, await loadPortrait(usuario));
+    block(0, 0, CARD_WIDTH, CARD_HEIGHT, "#ffffff");
+    if (logo) ctx.drawImage(logo, 19, 14, 133, 133 * logo.naturalHeight / logo.naturalWidth);
+    else text("INGEMAT", 20, 43, "bold 24px Arial", navy, 140);
+    text("CARNET", 300, 36, "bold 14px Arial", navy, 112, "right");
+    text("ACADÉMICO", 300, 54, "12px Arial", "#50657b", 112, "right");
 
+    block(1, 86, 318, 157, navy);
+    block(1, 86, 56, 4, "#ce323b");
+    text(user.rol === "docente" ? "DOCENTE" : "ESTUDIANTE", 20, 115,
+      "bold 12px Arial", "#c7d8ef", 145);
+    if (photo) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(270, 133, 31, 0, Math.PI * 2);
+      ctx.fillStyle = "#ffffff";
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(270, 133, 28, 0, Math.PI * 2);
+      ctx.clip();
+      ctx.drawImage(photo, 242, 105, 56, 56);
+      ctx.restore();
+    }
+    const surname = (user.apellido || "").toUpperCase();
+    const names = (user.nombre || "").toUpperCase();
+    // Reserve the entire width below the portrait for compound surnames.
+    text(surname || names, 20, 182, "bold 26px Arial", "#ffffff", 280);
+    text(surname ? names : "", 20, 216, "20px Arial", "#e5edf8", 280);
+
+    block(1, 243, 318, 74, "#eef3f9");
+    const teacher = user.rol === "docente";
+    text(teacher ? "CARGO" : "CICLO", 20, 265, "bold 11px Arial", "#48627f", 175);
+    text(teacher ? "Docente" : user.ciclo || "—", 20, 291, "bold 17px Arial", navy, teacher ? 280 : 168);
+    if (!teacher) {
+      block(203, 258, 1, 44, "#cdd9e6");
+      text("TURNO", 219, 265, "bold 11px Arial", "#48627f", 82);
+      text(user.turno || "—", 219, 291, "bold 17px Arial", navy, 82);
+    }
+
+    text("CÓDIGO DE IDENTIFICACIÓN", 160, 342, "bold 11px Arial", "#48627f", 280, "center");
+    const barcode = {};
+    JsBarcode(barcode, user.codigo, { format: "CODE128", displayValue: false });
+    const bits = barcode.encodings.map(part => part.data).join("");
+    // Keep quiet zones of at least ten modules and align bars to output pixels.
+    const module = Math.min(3 * scale, Math.floor(296 * scale / (bits.length + 20))) || 296 * scale / (bits.length + 20);
+    const start = Math.round((canvas.width - bits.length * module) / 2);
+    for (const run of bits.matchAll(/1+/g)) {
+      const left = Math.round(start + run.index * module);
+      const right = Math.round(start + (run.index + run[0].length) * module);
+      block(left / scale, 362, (right - left) / scale, 62, "#101010");
+    }
+    text(user.codigo, 160, 449, "bold 18px monospace", navy, 282, "center");
+    // An opaque, explicit trim outline is identical for every card in a reused canvas.
+    ctx.strokeStyle = "#b8c7d6";
+    ctx.lineWidth = 1;
+    ctx.strokeRect(0.5, 0.5, CARD_WIDTH - 1, CARD_HEIGHT - 1);
+  } finally {
+    ctx.restore();
+  }
+}
+
+export async function generarCarnetBase64(usuario) {
+  const canvas = document.createElement("canvas");
+  canvas.width = CARD_WIDTH;
+  canvas.height = CARD_HEIGHT;
+  drawCard(canvas, usuario, await loadCardLogo(), await loadPortrait(usuario));
   return canvas.toDataURL("image/png");
 }

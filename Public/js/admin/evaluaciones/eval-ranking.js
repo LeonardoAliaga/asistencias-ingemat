@@ -1,3 +1,4 @@
+import { drawReportHeader } from "../common/report-header.js";
 // Public/js/admin/evaluaciones/eval-ranking.js
 
 import { evalState } from "./eval-state.js";
@@ -287,7 +288,7 @@ export function renderRankingView(evalObj, ranking, areaFiltro = "TODOS") {
 }
 
 // Generador de Imagen de Tabla General de Ranking para Copiar al Portapapeles
-export function copiarRankingAlPortapapeles(
+export async function copiarRankingAlPortapapeles(
   evalObj,
   ranking,
   areaFiltro = "TODOS",
@@ -310,34 +311,22 @@ export function copiarRankingAlPortapapeles(
   const ctx = canvas.getContext("2d");
 
   // Fondo Hueso
-  ctx.fillStyle = "#FDFBF7";
+  ctx.fillStyle = "#f5f8fc";
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-  // Barra de Acento Superior
-  ctx.fillStyle = "#B72107";
-  ctx.fillRect(0, 0, 1100, 12);
-
-  // Encabezado Institucional
-  ctx.fillStyle = "#0F172A";
-  ctx.font = "bold 34px 'Segoe UI', Tahoma, sans-serif";
-  ctx.textAlign = "center";
-  ctx.fillText("ACADEMIA PREUNIVERSITARIA INGEMAT", 550, 62);
-
-  let tituloRanking = "CUADRO GENERAL DE MÉRITO Y RANKING";
-  if (areaFiltro && areaFiltro !== "TODOS") {
-    tituloRanking = `CUADRO DE MÉRITO - ÁREA ${areaFiltro}`;
-  }
-
-  ctx.fillStyle = "#B72107";
-  ctx.font = "bold 23px 'Segoe UI', Tahoma, sans-serif";
-  ctx.fillText(tituloRanking, 550, 100);
-
+  await drawReportHeader(ctx, areaFiltro && areaFiltro !== "TODOS"
+    ? `Ranking · Área ${areaFiltro}` : "Ranking general");
+  ctx.textAlign = "left";
+  ctx.fillStyle = "#102c50";
+  ctx.font = "bold 22px Arial, sans-serif";
+  ctx.fillText(evalObj.titulo, 40, 116, 1020);
   ctx.fillStyle = "#475569";
   ctx.font = "17px 'Segoe UI', Tahoma, sans-serif";
   ctx.fillText(
-    `Examen: ${evalObj.titulo.toUpperCase()} | Ciclo: ${evalObj.ciclo} | Fecha: ${evalObj.fecha} | Total Evaluados: ${ranking.length}`,
-    550,
-    138,
+    `Ciclo: ${evalObj.ciclo} | Fecha: ${evalObj.fecha} | Total Evaluados: ${ranking.length}`,
+    40,
+    145,
+    1020,
   );
 
   // Tabla - Fila de Encabezado
@@ -346,10 +335,10 @@ export function copiarRankingAlPortapapeles(
   const startY = 165;
   const headerRowHeight = 38;
 
-  ctx.fillStyle = "#B72107";
+  ctx.fillStyle = "#102C50";
   ctx.fillRect(startX, startY, tableWidth, headerRowHeight);
 
-  ctx.strokeStyle = "#991B1B";
+  ctx.strokeStyle = "#102C50";
   ctx.lineWidth = 1;
   ctx.strokeRect(startX, startY, tableWidth, headerRowHeight);
 
@@ -374,11 +363,11 @@ export function copiarRankingAlPortapapeles(
     let bgRow = isEven ? "#FFFFFF" : "#F8FAFC";
 
     if (r.posicion === 1) {
-      bgRow = "#FEF9C3";
+      bgRow = "#e4edf8";
     } else if (r.posicion === 2) {
       bgRow = "#F1F5F9";
     } else if (r.posicion === 3) {
-      bgRow = "#FFEDD5";
+      bgRow = "#f5f8fc";
     }
 
     ctx.fillStyle = bgRow;
@@ -409,7 +398,7 @@ export function copiarRankingAlPortapapeles(
     ctx.textAlign = "left";
     ctx.font = "15px 'Segoe UI', sans-serif";
     const areaText = r.area ? ` [Área ${r.area}]` : "";
-    ctx.fillText(`${r.nombreEstudiante}${areaText}`, 160, currentY + 26);
+    ctx.fillText(`${r.nombreEstudiante}${areaText}`, 160, currentY + 26, 425);
 
     ctx.textAlign = "center";
     ctx.fillStyle = "#166534";
@@ -436,7 +425,7 @@ export function copiarRankingAlPortapapeles(
       currentY + 26,
     );
 
-    ctx.fillStyle = "#B72107";
+    ctx.fillStyle = "#102C50";
     ctx.font = "bold 16px 'Segoe UI', sans-serif";
     ctx.fillText(`${r.puntajeTotal} pts`, 1010, currentY + 26);
 
