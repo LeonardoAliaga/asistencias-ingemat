@@ -1164,7 +1164,7 @@ test("table sanitization preserves cells and removes executable markup", async (
   expect(result).toEqual({ rows: 1, cells: 2, buttons: 1, safe: true });
 });
 
-test("attendance copies a real PNG with the classic layout and selected filters", async ({
+test("attendance copies a real PNG with the branded layout and selected filters", async ({
   page,
   context,
 }) => {
@@ -1197,7 +1197,7 @@ test("attendance copies a real PNG with the classic layout and selected filters"
     bitmap.close();
     return result;
   });
-  expect(png).toEqual({ type: "image/png", width: 560, height: 155 });
+  expect(png).toEqual({ type: "image/png", width: 900, height: 346 });
   await expect(page.locator("#v2-attendance-export")).toHaveAttribute(
     "href",
     /turno=ma%C3%B1ana/,

@@ -244,8 +244,8 @@ router.get(
 router.get(
   "/attendance/image",
   requirePermission("reportes:read"),
-  (req, res) => {
-    const png = attendance.image(
+  async (req, res) => {
+    const { png } = await attendance.image(
       req.query.date || businessDate(),
       String(req.query.ciclo || ""),
       String(req.query.turno || ""),

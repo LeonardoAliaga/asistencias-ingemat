@@ -393,38 +393,9 @@ function reportCanvas(sectionData, options = {}) {
 function renderReportImage(sectionData, options = {}) {
   return reportCanvas(sectionData, options).toBuffer("image/png");
 }
-function renderReportSections(sections) {
-  if (!sections.length) return null;
-  const heights = sections.map(
-    (section) =>
-      TITLE_HEIGHT +
-      HEADER_HEIGHT +
-      section.rows.length * ROW_HEIGHT +
-      PADDING * 2,
-  );
-  const height = heights.reduce((sum, h) => sum + h, 0);
-  if (height > 16000)
-    throw new (require("../utils/errors").AppError)(
-      "El reporte es demasiado largo para una imagen. Selecciona un ciclo y turno para reducirlo.",
-    );
-  if (sections.length === 1) return renderReportImage(sections[0]);
-  const canvas = createCanvas(
-      THREE_COLUMN_WIDTHS.reduce((sum, w) => sum + w, 0) + PADDING * 2,
-      height,
-    ),
-    ctx = canvas.getContext("2d");
-  let y = 0;
-  sections.forEach((section, i) => {
-    ctx.drawImage(reportCanvas(section), 0, y);
-    y += heights[i];
-  });
-  return canvas.toBuffer("image/png");
-}
-
 module.exports = {
   getExcelData,
   findSection,
   generateReportImage,
   renderReportImage,
-  renderReportSections,
 };

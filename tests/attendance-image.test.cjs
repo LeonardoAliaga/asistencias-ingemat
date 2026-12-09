@@ -10,7 +10,7 @@ process.env.DATA_DIR = dir;
 process.env.DISABLE_MIGRATION_BACKUP = "1";
 const db = require("../src/database/db");
 const attendance = require("../src/services/attendance.service");
-const { renderReportSections } = require("../src/services/report-generator");
+const { renderAttendanceImage } = require("../src/services/attendance-image");
 const day = "2026-11-09";
 for (const [code, name, shift, time, status] of [
   ["I1", "ZAPATA ANA", "mañana", "08:30", "puntual"],
@@ -55,10 +55,10 @@ async function pixels(buffer) {
     color: (x, y) => [...ctx.getImageData(x, y, 1, 1).data],
   };
 }
-test("attendance image preserves classic three-column dimensions, headers and status colors", async () => {
+test("attendance image shows the academy palette, separate hours and status labels", async () => {
   const section = attendance.imageSections(day, "ANUAL", "mañana")[0];
-  assert.equal(section.title, "REGISTRO DE ASISTENCIA - ANUAL - MAÑANA");
-  assert.equal(section.headers[4], "LUNES 09");
+  assert.equal(section.ciclo, "ANUAL");
+  assert.equal(section.turno, "mañana");
   assert.deepEqual(
     section.rows.map((r) => r.nombre),
     ["ALIAGA LEONARDO", "MEDINA LUIS", "PEREZ MARIA", "ZAPATA ANA"],
@@ -67,34 +67,50 @@ test("attendance image preserves classic three-column dimensions, headers and st
     section.rows.map((r) => r.n),
     ["1", "2", "3", "4"],
   );
-  assert.equal(section.rows[2].hora, "09:00AM (J)");
-  const png = await pixels(attendance.image(day, "ANUAL", "mañana"));
-  assert.deepEqual([png.width, png.height], [560, 215]);
-  assert.deepEqual(png.color(15, 55), [10, 34, 64, 255]);
-  assert.deepEqual(png.color(400, 90), [255, 235, 156, 255]);
-  assert.deepEqual(png.color(400, 120), [255, 199, 206, 255]);
-  assert.deepEqual(png.color(400, 150), [255, 235, 156, 255]);
-  assert.deepEqual(png.color(400, 180), [198, 239, 206, 255]);
+  assert.equal(section.rows[2].hora, "09:00 AM");
+  assert.equal(section.rows[2].status, "tardanza_justificada");
+  const { png, breaks } = await attendance.image(day, "ANUAL", "mañana");
+  const image = await pixels(png);
+  assert.deepEqual([image.width, image.height], [900, 430]);
+  assert.deepEqual(image.color(4, 90), [206, 50, 59, 255]);
+  assert.deepEqual(image.color(15, 90), [16, 44, 80, 255]);
+  assert.deepEqual(image.color(635, 240), [255, 240, 203, 255]);
+  assert.deepEqual(image.color(635, 282), [255, 226, 227, 255]);
+  assert.deepEqual(image.color(635, 366), [225, 243, 233, 255]);
+  assert.deepEqual(breaks, [262, 304, 346, 388]);
 });
-test("combined attendance images retain separate cycle/shift sections and teacher colors", async () => {
+test("combined reports group cycles, shifts and teachers under one heading", async () => {
   assert.equal(attendance.imageSections(day).length, 3);
-  const png = await pixels(attendance.image(day));
-  assert.deepEqual([png.width, png.height], [560, 465]);
-  const teacher = await pixels(attendance.image(day, "", "docente"));
-  assert.deepEqual(teacher.color(15, 55), [0, 128, 128, 255]);
-  assert.deepEqual(teacher.color(400, 90), [214, 234, 248, 255]);
+  const combined = await pixels((await attendance.image(day)).png);
+  assert.deepEqual([combined.width, combined.height], [900, 690]);
+  const teacher = await pixels(
+    (await attendance.image(day, "", "docente")).png,
+  );
+  assert.deepEqual(teacher.color(635, 240), [225, 237, 249, 255]);
   assert.equal(
     attendance.workbook(day, "ANUAL", "tarde").getWorksheet(1).rowCount,
     2,
   );
   assert.equal(attendance.list(day, "ANUAL", "tarde")[0].student_code, "I5");
 });
-test("image export rejects empty selections, invalid filters and oversized images without truncation", () => {
+test("image export rejects empty selections, invalid filters and oversized images without truncation", async () => {
   assert.throws(() => attendance.image("2026-02-30"), /Fecha inválida/);
   assert.throws(() => attendance.image(day, "", "noche"), /turno válido/);
   assert.throws(() => attendance.image("2031-01-01"), /No hay asistencias/);
-  assert.throws(
-    () => renderReportSections([{ rows: Array(600).fill({}) }]),
+  const row = { nombre: "ANA", hora: "08:30 AM", status: "puntual", n: "1" };
+  const section = {
+    ciclo: "ANUAL",
+    turno: "mañana",
+    rows: Array(600).fill(row),
+  };
+  await assert.rejects(
+    renderAttendanceImage(day, [section]),
     /demasiado largo/,
   );
+  section.rows = Array(420).fill(row);
+  section.rows[0] = { ...row, nombre: "VILLANUEVA ".repeat(12).trim() };
+  const { png, breaks } = await renderAttendanceImage(day, [section]);
+  assert.equal(breaks.length, 420);
+  assert.equal(png.readUInt32BE(20), 16000);
+  assert(breaks.every((y, i) => !i || y > breaks[i - 1]));
 });

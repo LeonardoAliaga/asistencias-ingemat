@@ -100,7 +100,7 @@ Distingue los nuevos registros de los Excel anteriores.
 1. **Elige fecha, ciclo y turno.** Abre Asistencia. Los filtros se aplican al listado, al Excel y a la imagen. Puedes usar Consultar para actualizar.
 2. **Revisa el listado.** Los nuevos ingresos se leen directamente desde la base de datos.
 3. **Descarga Excel.** Usa Descargar Excel. El archivo se genera desde los registros almacenados y no se utiliza como base de datos.
-4. **Copia el reporte como imagen.** Pulsa Copiar imagen y pégala con Ctrl+V en el destino que necesites. El PNG conserva el diseño clásico: tres columnas, fuentes originales, encabezados y colores por estado. Si seleccionas varios ciclos o turnos, se muestran en secciones separadas. Incluye los ingresos registrados que corresponden a los filtros.
+4. **Copia el reporte como imagen.** Pulsa Copiar imagen y pégala con Ctrl+V en el destino que necesites. El PNG muestra el logo de INGEMAT, la fecha completa y columnas separadas para la hora de ingreso y el estado. Si seleccionas varios ciclos o turnos, se muestran en secciones separadas. Incluye las faltas y justificaciones de la lista seleccionada.
 5. **Consulta archivos antiguos.** En Asistencia → Archivos históricos puedes abrir y descargar los Excel que existían antes de actualizar.
 6. **Respalda ambos conjuntos.** Incluye la base de datos, las imágenes de lectura y la carpeta Registros en las copias de seguridad.
 

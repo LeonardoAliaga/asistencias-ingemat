@@ -701,7 +701,7 @@ test("historical Excel routes reject traversal and ambiguous names", async () =>
   );
 });
 
-test("attendance PNG export requires an operator, applies filters and returns the classic image", async () => {
+test("attendance PNG export requires an operator, applies filters and returns the branded image", async () => {
   const service = require("../src/services/attendance.service");
   service.register(
     "T002",
@@ -717,8 +717,8 @@ test("attendance PNG export requires an operator, applies filters and returns th
     [...r.buffer.subarray(0, 8)],
     [137, 80, 78, 71, 13, 10, 26, 10],
   );
-  assert.equal(r.buffer.readUInt32BE(16), 560);
-  assert.equal(r.buffer.readUInt32BE(20), 155); // Two scheduled students in this cycle and shift.
+  assert.equal(r.buffer.readUInt32BE(16), 900);
+  assert.equal(r.buffer.readUInt32BE(20), 346); // Two scheduled students in this cycle and shift.
   assert.equal((await guest(`/api/v2/attendance/image?${query}`)).status, 401);
   assert.equal(
     (await admin("/api/v2/attendance/image?date=2031-02-30")).status,

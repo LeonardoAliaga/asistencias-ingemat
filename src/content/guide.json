@@ -286,7 +286,7 @@
         },
         {
           "title": "Copia el reporte como imagen",
-          "text": "Pulsa Copiar imagen y pégala con Ctrl+V en el destino que necesites. El PNG conserva el diseño clásico: tres columnas, fuentes originales, encabezados y colores por estado. Si seleccionas varios ciclos o turnos, se muestran en secciones separadas. Incluye los ingresos registrados que corresponden a los filtros."
+          "text": "Pulsa Copiar imagen y pégala con Ctrl+V en el destino que necesites. El PNG muestra el logo de INGEMAT, la fecha completa y columnas separadas para la hora de ingreso y el estado. Si seleccionas varios ciclos o turnos, se muestran en secciones separadas. Incluye las faltas y justificaciones de la lista seleccionada."
         },
         {
           "title": "Consulta archivos antiguos",

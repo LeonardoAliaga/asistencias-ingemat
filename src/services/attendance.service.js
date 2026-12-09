@@ -12,7 +12,7 @@ const { AppError } = require("../utils/errors");
 const { audit } = require("./audit.service");
 const { hasPermission } = require("./auth.service");
 const notifications = require("./notifications.service");
-const { renderReportSections } = require("./report-generator");
+const { renderAttendanceImage } = require("./attendance-image");
 function register(code, req, date = new Date()) {
   let codigo = String(code || "")
     .trim()
@@ -158,41 +158,25 @@ function workbook(day, cycle = "", shift = "") {
 function imageSections(day, cycle = "", shift = "") {
   const groups = new Map();
   for (const row of list(day, cycle, shift)) {
-    const teacher = row.shift_snapshot === "docente";
     const key = JSON.stringify([row.cycle_snapshot, row.shift_snapshot]);
     if (!groups.has(key))
       groups.set(key, {
-        title: teacher
-          ? "REGISTRO DE ASISTENCIA - DOCENTES"
-          : `REGISTRO DE ASISTENCIA - ${row.cycle_snapshot.toUpperCase()} - ${row.shift_snapshot.toUpperCase()}`,
-        turno: teacher ? "docentes" : row.shift_snapshot,
-        headers: [
-          "N°",
-          "ESTUDIANTE",
-          "TURNO",
-          "CICLO",
-          new Date(day + "T12:00:00Z")
-            .toLocaleDateString("es-PE", { timeZone: "UTC", weekday: "long" })
-            .toUpperCase() +
-            " " +
-            day.slice(8),
-        ],
+        ciclo: row.cycle_snapshot,
+        turno: row.shift_snapshot,
         rows: [],
       });
     const match = /^(\d{2}):(\d{2})$/.exec(row.arrival_time || "");
     const hour = match
-      ? `${String(Number(match[1]) % 12 || 12).padStart(2, "0")}:${match[2]}${Number(match[1]) >= 12 ? "PM" : "AM"}`
-      : row.arrival_time || "-";
+      ? `${String(Number(match[1]) % 12 || 12).padStart(2, "0")}:${match[2]} ${Number(match[1]) >= 12 ? "PM" : "AM"}`
+      : row.arrival_time || "";
     groups.get(key).rows.push({
       nombre: row.name_snapshot,
-      hora: row.status === "falta_justificada" ? "F. JUSTIFICADA"
-        : row.status === "tardanza_justificada" ? `${hour} (J)`
-        : row.status === "falta" ? "FALTA" : hour,
-      status: teacher && row.status === "registrado" ? "docente" : row.status,
+      hora: hour,
+      status: row.status,
     });
   }
   return [...groups.values()]
-    .sort((a, b) => a.title.localeCompare(b.title, "es"))
+    .sort((a, b) => a.ciclo.localeCompare(b.ciclo, "es") || a.turno.localeCompare(b.turno, "es"))
     .map((section) => ({
       ...section,
       rows: section.rows
@@ -209,7 +193,7 @@ function image(day = businessDate(), cycle = "", shift = "") {
       "No hay asistencias registradas para esa fecha, ciclo y turno.",
       404,
     );
-  return renderReportSections(sections);
+  return renderAttendanceImage(day, sections);
 }
 
 function isAbsent(status) {

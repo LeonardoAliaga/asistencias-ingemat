@@ -276,20 +276,7 @@ async function dailyReport(input, req) {
       409,
     );
   const shift = String(input.shift || "");
-  const png = attendance.image(input.date, target.cycle, shift);
-  // Classic attendance sections have 30px rows, with a 95px title/header/margins block.
-  let offset = 0;
-  const breaks = [];
-  for (const section of attendance.imageSections(
-    input.date,
-    target.cycle,
-    shift,
-  )) {
-    for (let i = 1; i <= section.rows.length; i++)
-      breaks.push(offset + 85 + i * 30);
-    offset += 95 + section.rows.length * 30;
-    breaks.push(offset);
-  }
+  const { png, breaks } = await attendance.image(input.date, target.cycle, shift);
   return enqueueReport(
     {
       kind: "attendance_report",
