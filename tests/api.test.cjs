@@ -50,36 +50,30 @@ async function client() {
   await call("/api/session");
   return call;
 }
+async function loginAndCompleteInitialPasswordChange(call, username, password) {
+  const login = await call(
+    "/admin/login",
+    { username, password },
+    "POST",
+  );
+  assert.equal(login.status, 200, JSON.stringify(login.data));
+  const changed = await call(
+    "/admin/password",
+    { actual: password, nueva: password },
+    "POST",
+  );
+  assert.equal(changed.status, 200, JSON.stringify(changed.data));
+}
 before(async () => {
   server = createApp().listen(0, "127.0.0.1");
   await new Promise((r) => server.once("listening", r));
   base = `http://127.0.0.1:${server.address().port}`;
   admin = await client();
   guest = await client();
-  assert.equal(
-    (
-      await admin(
-        "/admin/login",
-        { username: "admin", password: process.env.ADMIN_INITIAL_PASSWORD },
-        "POST",
-      )
-    ).status,
-    200,
-  );
-  // El login inicial establece must_change_password=1 por diseño.
-  // Completa ese flujo dentro del fixture sin cambiar la contraseña usada por los tests.
-  const completeInitialPasswordChange = await admin(
-    "/admin/password",
-    {
-      actual: process.env.ADMIN_INITIAL_PASSWORD,
-      nueva: process.env.ADMIN_INITIAL_PASSWORD,
-    },
-    "POST",
-  );
-  assert.equal(
-    completeInitialPasswordChange.status,
-    200,
-    JSON.stringify(completeInitialPasswordChange.data),
+  await loginAndCompleteInitialPasswordChange(
+    admin,
+    "admin",
+    process.env.ADMIN_INITIAL_PASSWORD,
   );
 });
 after(async () => {
@@ -285,10 +279,10 @@ test("attendance requires an authorized account, rejects duplicates and removes 
     201,
   );
   const desk = await client();
-  await desk(
-    "/admin/login",
-    { username: "desk-test", password: "Reception-test-only-2026" },
-    "POST",
+  await loginAndCompleteInitialPasswordChange(
+    desk,
+    "desk-test",
+    "Reception-test-only-2026",
   );
   assert.equal((await guest("/api/v2/attendance/students")).status,401);
   const allowed = await desk("/api/v2/attendance/students");
@@ -329,10 +323,10 @@ test("operator permissions and guide coverage are enforced", async () => {
   );
   assert.equal(r.status, 201);
   const teacher = await client();
-  await teacher(
-    "/admin/login",
-    { username: "docente", password: "Teacher-test-only-2026" },
-    "POST",
+  await loginAndCompleteInitialPasswordChange(
+    teacher,
+    "docente",
+    "Teacher-test-only-2026",
   );
   assert.equal((await teacher("/api/v2/accounts")).status, 403);
   assert.equal((await guest("/api/v2/scanner/devices")).status, 401);
@@ -368,10 +362,10 @@ test("operator permissions and guide coverage are enforced", async () => {
     "POST",
   );
   const reception = await client();
-  await reception(
-    "/admin/login",
-    { username: "recepcion", password: "Reception-test-only-2026" },
-    "POST",
+  await loginAndCompleteInitialPasswordChange(
+    reception,
+    "recepcion",
+    "Reception-test-only-2026",
   );
   assert.equal(
     (await teacher("/api/registrar", { codigo: "T003" }, "POST")).status,
