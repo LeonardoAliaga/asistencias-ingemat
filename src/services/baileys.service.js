@@ -3,6 +3,8 @@ const { EventEmitter } = require("node:events");
 const path = require("node:path");
 const fs = require("node:fs");
 const config = require("../config");
+const BAILEYS_VERSION =
+  require("../../package.json").optionalDependencies?.["@whiskeysockets/baileys"] || "unknown";
 const { GROUP_ID, isPhone, readAttachment } = require("../whatsapp/media.cjs");
 const REVIEW_NOTE =
   "WhatsApp no está disponible. Revisa el paquete Baileys y su versión. La aplicación sigue funcionando y los avisos pendientes se conservan.";
@@ -36,7 +38,7 @@ function createBaileysService({
   const status = () => ({
     ...snapshot,
     connected: snapshot.state === "connected",
-    version: "7.0.0-rc14",
+    version: BAILEYS_VERSION,
     qrAvailable: !!qr && qr.expiresAt > Date.now(),
     qrExpiresAt: qr?.expiresAt || null,
   });
