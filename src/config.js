@@ -1,13 +1,16 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
+const projectRoot = path.resolve(__dirname, "..");
+const resolveProjectPath = (value) =>
+  path.isAbsolute(value) ? value : path.resolve(projectRoot, value);
 try {
-  process.loadEnvFile(path.resolve(".env"));
+  process.loadEnvFile(path.join(projectRoot, ".env"));
 } catch (error) {
   if (error.code !== "ENOENT") throw error;
 }
-const dataDir = path.resolve(
-  process.env.DATA_DIR || path.join(__dirname, "../data"),
+const dataDir = resolveProjectPath(
+  process.env.DATA_DIR || path.join(projectRoot, "data"),
 );
 fs.mkdirSync(dataDir, { recursive: true, mode: 0o700 });
 const secretPath = path.join(dataDir, "session-secret.key");
@@ -20,14 +23,15 @@ const sessionSecret =
   process.env.SESSION_SECRET || fs.readFileSync(secretPath, "utf8").trim();
 if (Buffer.byteLength(sessionSecret) < 32)
   throw new Error("SESSION_SECRET necesita al menos 32 caracteres aleatorios.");
-const recordsDir = path.resolve(
+const recordsDir = resolveProjectPath(
   process.env.RECORDS_DIR ||
     (process.env.DATA_DIR
       ? path.join(dataDir, "registros")
-      : path.join(__dirname, "../Registros")),
+      : path.join(projectRoot, "Registros")),
 );
 fs.mkdirSync(recordsDir, { recursive: true });
 module.exports = {
+  projectRoot,
   dataDir,
   recordsDir,
   sessionSecret,
