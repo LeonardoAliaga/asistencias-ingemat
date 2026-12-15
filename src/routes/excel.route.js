@@ -447,7 +447,6 @@ async function justifyLegacyAttendance(req, res) {
       .status(500)
       .json({ exito: false, mensaje: "Error interno del servidor." });
   }
-});
 }
 
 router.post("/justificar", (req, res, next) => {
