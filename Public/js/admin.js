@@ -542,6 +542,7 @@ async function initialize() {
     link.textContent = "Actualízala desde Mi cuenta.";
     warning.append(link);
     $("vista-principal").prepend(warning);
+    if (location.hash !== "#account") location.hash = "#account";
   }
   await v2Ready;
   $("page-title").tabIndex = -1;
