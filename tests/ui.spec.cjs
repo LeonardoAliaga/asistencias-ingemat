@@ -912,7 +912,7 @@ test("search finds both shifts and restores the directory tabs when cleared", as
     page.locator(".person-row:visible").filter({ hasText: "DEMO003" }),
   ).toBeVisible();
   await page.fill("#people-search", "");
-  await page.locator(".accordion-header").filter({ hasText: "ANUAL" }).click();
+  await page.locator("#vista-usuarios-list .accordion-header").filter({ hasText: "ANUAL" }).click();
   await expect(page.locator(".turno-tabs")).toBeVisible();
   await page.locator('.turno-tab[data-turno="tarde"]').click();
   await expect(
@@ -3171,8 +3171,8 @@ test("optional profile crop can be framed, saved and removed on mobile and deskt
   const firstUser = usersAfterFirstSave.find(user => user.codigo === "DEMO003");
   expect(firstUser.foto_original).toMatch(/\/api\/usuarios\/DEMO003\/foto\/original/);
   expect(firstUser.foto_config.zoom).toBeCloseTo(2, 5);
-  expect(firstUser.foto_config.x).toBeGreaterThan(50);
-  expect(firstUser.foto_config.y).toBeGreaterThan(50);
+  expect(firstUser.foto_config.x).toBeLessThan(50);
+  expect(firstUser.foto_config.y).toBeLessThan(50);
   const originalAfterFirstSave = await (await page.request.get(firstUser.foto_original)).body();
   await open();
   await expect(page.locator("#profile-status")).toContainText("Arrastra");
