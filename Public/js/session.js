@@ -46,6 +46,14 @@
       options.headers.set("x-csrf-token", decodeURIComponent(cookie() || ""));
     }
     const response = await nativeFetch(input, options);
+    const sessionSnapshot = await ready.catch(() => null);
+    if (
+      response.status === 428 &&
+      sessionSnapshot?.usuario?.mustChangePassword &&
+      location.pathname.includes("admin") &&
+      !url.pathname.endsWith("/password")
+    )
+      location.hash = "#account";
     if (
       response.status === 401 &&
       location.pathname.includes("admin") &&
@@ -96,5 +104,18 @@
         descriptor.set.call(this, clean);
       },
     });
+  } else {
+    console.error("DOMPurify no está disponible. Se bloquea la interfaz administrativa por seguridad.");
+    const message = document.createElement("div");
+    message.setAttribute("role", "alert");
+    message.style.cssText = "position:fixed;inset:0;z-index:2147483647;background:#fff;padding:32px;font:600 16px/1.5 system-ui;color:#7f1d1d;";
+    message.textContent = "No se pudo cargar el componente de seguridad de la interfaz. Recarga la página o contacta con el administrador.";
+    document.body.replaceChildren(message);
+    const descriptor = Object.getOwnPropertyDescriptor(Element.prototype, "innerHTML");
+    if (descriptor?.set)
+      Object.defineProperty(Element.prototype, "innerHTML", {
+        ...descriptor,
+        set() { throw new Error("DOMPurify requerido para escribir HTML."); },
+      });
   }
 })();
