@@ -10,7 +10,7 @@ const { requireAdmin } = require("../middleware/auth.middleware");
 const { audit } = require("../services/audit.service");
 
 // Helper para leer usuarios desde SQLite
-function readUsuarios(archived = false) {
+function readUsuarios(archived = false, includeOriginalPhoto = false) {
   const rows = db
     .prepare(archived
       ? "SELECT usuarios.*, p.version AS photo_version, p.original_image IS NOT NULL AS has_original_photo, p.crop_config AS photo_crop_config FROM usuarios LEFT JOIN profile_photos p USING(codigo) WHERE rol='estudiante' AND archived_at IS NOT NULL ORDER BY archived_at DESC,apellido,nombre"
@@ -35,7 +35,10 @@ function readUsuarios(archived = false) {
       apellido,
       nombre_completo,
       foto: photoUrl(u.codigo, u.photo_version),
-      foto_original: u.has_original_photo ? originalPhotoUrl(u.codigo, u.photo_version) : null,
+      foto_original:
+        includeOriginalPhoto && u.has_original_photo
+          ? originalPhotoUrl(u.codigo, u.photo_version)
+          : null,
       foto_config: (() => {
         try {
           const value = JSON.parse(u.photo_crop_config || "null");
@@ -59,11 +62,11 @@ function readUsuarios(archived = false) {
 router.get("/", (req, res, next) => {
   if (req.query.archived === "1")
     return requireAdmin(req, res, () => {
-      try { res.set("Cache-Control", "no-store").json(readUsuarios(true)); }
+      try { res.set("Cache-Control", "no-store").json(readUsuarios(true, true)); }
       catch (error) { next(error); }
     });
   try {
-    const usuarios = readUsuarios(false);
+    const usuarios = readUsuarios(false, req.session.role === "admin");
     res.json(usuarios);
   } catch (err) {
     res.status(500).json({ exito: false, mensaje: err.message });
@@ -78,7 +81,7 @@ router.get("/:codigo/foto", (req, res) => {
   res.type("image/jpeg").send(row.image);
 });
 
-router.get("/:codigo/foto/original", (req, res) => {
+router.get("/:codigo/foto/original", requireAdmin, (req, res) => {
   const row = db.prepare(`SELECT p.original_image FROM profile_photos p JOIN usuarios u USING(codigo)
     WHERE codigo=? AND p.original_image IS NOT NULL AND (u.archived_at IS NULL OR ?='admin')`)
     .get(req.params.codigo, req.session?.role || "");
