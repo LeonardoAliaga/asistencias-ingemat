@@ -3185,7 +3185,7 @@ test("optional profile crop can be framed, saved and removed on mobile and deskt
   expect(secondUser.foto_original).toBeTruthy();
   expect(originalAfterSecondSave.equals(originalAfterFirstSave)).toBe(true);
   const roster = await (await page.request.get("/api/v2/attendance/students")).json();
-  expect(roster.find(student => student.codigo === "DEMO003").foto).toBe(await row.locator("img.person-photo").getAttribute("src"));
+  await expect(row.locator("img.person-photo")).toHaveAttribute("src", roster.find(student => student.codigo === "DEMO003").foto);
   await row.getByRole("button", {name:/Carnet de/}).click();
   await expect(page.locator("#download-barcode")).toHaveAttribute("href", /^data:image\/png/);
   await page.locator("#close-barcode").click();
@@ -3227,7 +3227,7 @@ test("carnets can be selected by cycle and export only the chosen students", asy
   await firstStudent.locator(".export-student-add").click();
   await expect(page.locator("#export-selected-count")).toHaveText("1");
   await expect(page.locator("#export-selected-list")).toContainText(firstStudentCode);
-  await expect(cycle.locator(".export-student-row")).not.toContainText(firstStudentCode);
+  await expect(cycle.locator(".export-student-row").filter({ hasText: firstStudentCode })).toHaveCount(0);
 
   await cycle.getByRole("button", { name: /Añadir a todos/ }).click();
   await expect(page.locator("#export-selected-count")).toHaveText(String(initialCycleTotal));
