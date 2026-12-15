@@ -66,6 +66,21 @@ before(async () => {
     ).status,
     200,
   );
+  // El login inicial establece must_change_password=1 por diseño.
+  // Completa ese flujo dentro del fixture sin cambiar la contraseña usada por los tests.
+  const completeInitialPasswordChange = await admin(
+    "/admin/password",
+    {
+      actual: process.env.ADMIN_INITIAL_PASSWORD,
+      nueva: process.env.ADMIN_INITIAL_PASSWORD,
+    },
+    "POST",
+  );
+  assert.equal(
+    completeInitialPasswordChange.status,
+    200,
+    JSON.stringify(completeInitialPasswordChange.data),
+  );
 });
 after(async () => {
   await new Promise((r) => server.close(r));
