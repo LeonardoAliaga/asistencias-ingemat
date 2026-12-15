@@ -3184,6 +3184,16 @@ test("optional profile crop can be framed, saved and removed on mobile and deskt
   const originalAfterSecondSave = await (await page.request.get(secondUser.foto_original)).body();
   expect(secondUser.foto_original).toBeTruthy();
   expect(originalAfterSecondSave.equals(originalAfterFirstSave)).toBe(true);
+
+  await open();
+  await expect(page.locator("#profile-zoom-value")).toHaveText("2.5×");
+  await page.locator("#profile-zoom").fill("1");
+  await save();
+  const usersAfterThirdSave = await (await page.request.get("/api/usuarios")).json();
+  const thirdUser = usersAfterThirdSave.find(user => user.codigo === "DEMO003");
+  const originalAfterThirdSave = await (await page.request.get(thirdUser.foto_original)).body();
+  expect(thirdUser.foto_config.zoom).toBeCloseTo(1, 5);
+  expect(originalAfterThirdSave.equals(originalAfterFirstSave)).toBe(true);
   const roster = await (await page.request.get("/api/v2/attendance/students")).json();
   await expect(row.locator("img.person-photo")).toHaveAttribute("src", roster.find(student => student.codigo === "DEMO003").foto);
   await row.getByRole("button", {name:/Carnet de/}).click();
