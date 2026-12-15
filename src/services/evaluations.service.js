@@ -144,22 +144,24 @@ function saveExam(body, req, id) {
     JSON.stringify(areas),
     JSON.stringify(def),
   ];
-  if (existing)
-    db.prepare(
-      "UPDATE evaluaciones SET titulo=?,ciclo=?,fecha=?,tipo=?,numPreguntas=?,totalPreguntasCuadernillo=?,puntajeCorrecta=?,puntajeIncorrecta=?,claves=?,preguntasPorArea=?,definition=? WHERE id=?",
-    ).run(...args, examId);
-  else
-    db.prepare(
-      "INSERT INTO evaluaciones(titulo,ciclo,fecha,tipo,numPreguntas,totalPreguntasCuadernillo,puntajeCorrecta,puntajeIncorrecta,claves,preguntasPorArea,definition,id,estado) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,'borrador')",
-    ).run(...args, examId);
-  if (templateId)
-    db.prepare("UPDATE evaluaciones SET template_id=? WHERE id=?").run(
-      templateId,
-      examId,
-    );
-  audit(req, existing ? "editar" : "crear", "evaluacion", examId, {
-    titulo: title,
-  });
+  db.transaction(() => {
+    if (existing)
+      db.prepare(
+        "UPDATE evaluaciones SET titulo=?,ciclo=?,fecha=?,tipo=?,numPreguntas=?,totalPreguntasCuadernillo=?,puntajeCorrecta=?,puntajeIncorrecta=?,claves=?,preguntasPorArea=?,definition=? WHERE id=?",
+      ).run(...args, examId);
+    else
+      db.prepare(
+        "INSERT INTO evaluaciones(titulo,ciclo,fecha,tipo,numPreguntas,totalPreguntasCuadernillo,puntajeCorrecta,puntajeIncorrecta,claves,preguntasPorArea,definition,id,estado) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,'borrador')",
+      ).run(...args, examId);
+    if (templateId)
+      db.prepare("UPDATE evaluaciones SET template_id=? WHERE id=?").run(
+        templateId,
+        examId,
+      );
+    audit(req, existing ? "editar" : "crear", "evaluacion", examId, {
+      titulo: title,
+    });
+  })();
   return getExam(examId);
 }
 function readyExam(id, req) {
