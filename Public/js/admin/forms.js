@@ -36,6 +36,12 @@ function get24hFromPicker(hrId, minId, ampmId) {
   }
 }
 
+const nuevoCicloNombre = document.getElementById("nuevo-ciclo-nombre");
+if (nuevoCicloNombre)
+  nuevoCicloNombre.addEventListener("input", () => {
+    nuevoCicloNombre.value = nuevoCicloNombre.value.toUpperCase();
+  });
+
 // Formulario Horarios
 const formHorarios = document.getElementById("form-horarios");
 if (formHorarios) {
