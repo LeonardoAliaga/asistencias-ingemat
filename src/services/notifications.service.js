@@ -271,6 +271,23 @@ async function processOutbox(sendImpl = send) {
           .run(row.id).changes
       )
         continue;
+      const claimedReport = reportState(row);
+      const claimedContact = row.contact_id
+        ? db
+            .prepare(
+              "SELECT 1 FROM contacts WHERE id=? AND active=1 AND consent=1",
+            )
+            .get(row.contact_id)
+        : true;
+      if (!claimedReport.current || !claimedContact) {
+        db.prepare(
+          "UPDATE outbox SET status='cancelled',error=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='sending'",
+        ).run(
+          !claimedReport.current ? claimedReport.error : "Autorización revocada",
+          row.id,
+        );
+        continue;
+      }
       try {
         if (row.provider === "baileys")
           db.prepare("UPDATE outbox SET provider_id=? WHERE id=?").run(
