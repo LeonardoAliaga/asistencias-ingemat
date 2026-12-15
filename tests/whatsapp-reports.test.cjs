@@ -90,16 +90,19 @@ async function client(username) {
     return { status: response.status, data, bytes, headers: response.headers };
   }
   await call("/api/session");
-  if (username)
-    assert.equal(
-      (
-        await call("/admin/login", {
-          method: "POST",
-          body: { username, password: process.env.ADMIN_INITIAL_PASSWORD },
-        })
-      ).status,
-      200,
-    );
+  if (username) {
+    const password = process.env.ADMIN_INITIAL_PASSWORD;
+    const login = await call("/admin/login", {
+      method: "POST",
+      body: { username, password },
+    });
+    assert.equal(login.status, 200, JSON.stringify(login.data));
+    const changed = await call("/admin/password", {
+      method: "POST",
+      body: { actual: password, nueva: password },
+    });
+    assert.equal(changed.status, 200, JSON.stringify(changed.data));
+  }
   return call;
 }
 function form({
