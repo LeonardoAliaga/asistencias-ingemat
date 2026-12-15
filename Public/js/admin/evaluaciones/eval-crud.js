@@ -683,7 +683,7 @@ export function setupModalClavePopup() {
             ${options
               .map(
                 (opt) => `
-              <div class="opt-pill ${currentSelected === opt ? "selected" : ""}" data-q="${i}" data-opt="${opt}">
+              <div class="opt-pill ${currentSelected === opt ? "selected" : ""}" data-q="${i}" data-opt="${opt}" role="button" tabindex="0" aria-pressed="${currentSelected === opt}">
                 ${opt}
               </div>
             `,
@@ -700,7 +700,7 @@ export function setupModalClavePopup() {
 
     // Listeners de alternativas A-E
     checklistContainer.querySelectorAll(".opt-pill").forEach((pill) => {
-      pill.onclick = () => {
+      const selectAnswer = () => {
         const q = pill.getAttribute("data-q");
         const opt = pill.getAttribute("data-opt");
 
@@ -711,6 +711,13 @@ export function setupModalClavePopup() {
         }
 
         renderModalChecklist();
+      };
+      pill.onclick = selectAnswer;
+      pill.onkeydown = (event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          selectAnswer();
+        }
       };
     });
 
