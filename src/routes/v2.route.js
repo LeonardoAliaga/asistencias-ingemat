@@ -83,12 +83,15 @@ router.post("/accounts", requireAdmin, (req, res) => {
   auth.validatePassword(req.body.password);
   if (db.prepare("SELECT 1 FROM accounts WHERE username=?").get(username))
     throw new AppError("El usuario ya existe.", 409);
-  const result = db
-    .prepare(
-      "INSERT INTO accounts(username,password_hash,role,must_change_password) VALUES(?,?,?,1)",
-    )
-    .run(username, auth.hashPassword(req.body.password), role);
-  audit(req, "crear", "cuenta", result.lastInsertRowid, { username, role });
+  const result = db.transaction(() => {
+    const insert = db
+      .prepare(
+        "INSERT INTO accounts(username,password_hash,role,must_change_password) VALUES(?,?,?,1)",
+      )
+      .run(username, auth.hashPassword(req.body.password), role);
+    audit(req, "crear", "cuenta", insert.lastInsertRowid, { username, role });
+    return insert;
+  })();
   res.status(201).json({ exito: true });
 });
 router.patch("/accounts/:id", requireAdmin, (req, res) => {
@@ -97,17 +100,27 @@ router.patch("/accounts/:id", requireAdmin, (req, res) => {
     throw new AppError("No puedes desactivar tu propia cuenta.");
   const row = db.prepare("SELECT * FROM accounts WHERE id=?").get(id);
   if (!row) throw new AppError("Cuenta no encontrada.", 404);
-  if (req.body.password) {
-    auth.validatePassword(req.body.password);
-    db.prepare(
-      "UPDATE accounts SET password_hash=?,must_change_password=1,token_version=token_version+1 WHERE id=?",
-    ).run(auth.hashPassword(req.body.password), id);
-  }
-  if (req.body.active !== undefined)
-    db.prepare(
-      "UPDATE accounts SET active=?,token_version=token_version+1 WHERE id=?",
-    ).run(req.body.active ? 1 : 0, id);
-  audit(req, "actualizar", "cuenta", id);
+  db.transaction(() => {
+    const sets = [];
+    const values = [];
+    if (req.body.password) {
+      auth.validatePassword(req.body.password);
+      sets.push("password_hash=?", "must_change_password=1");
+      values.push(auth.hashPassword(req.body.password));
+    }
+    if (req.body.active !== undefined) {
+      sets.push("active=?");
+      values.push(req.body.active ? 1 : 0);
+    }
+    if (sets.length) {
+      sets.push("token_version=token_version+1");
+      db.prepare(`UPDATE accounts SET ${sets.join(",")} WHERE id=?`).run(
+        ...values,
+        id,
+      );
+    }
+    audit(req, "actualizar", "cuenta", id);
+  })();
   res.json({ exito: true });
 });
 router.get("/audit", requireAdmin, (req, res) =>
@@ -119,8 +132,14 @@ router.post("/backup", requireAdmin, (req, res) => {
   const dir = path.join(config.dataDir, "backups");
   fs.mkdirSync(dir, { recursive: true });
   const filename = `ingemat-${Date.now()}.db`;
-  db.prepare("VACUUM INTO ?").run(path.join(dir, filename));
-  audit(req, "backup", "config", filename);
+  const backupPath = path.join(dir, filename);
+  try {
+    db.prepare("VACUUM INTO ?").run(backupPath);
+    audit(req, "backup", "config", filename);
+  } catch (error) {
+    fs.rmSync(backupPath, { force: true });
+    throw error;
+  }
   res.json({
     exito: true,
     filename,
@@ -139,14 +158,19 @@ router.get("/students", requirePermission("usuarios:read"), (req, res) => {
       "SELECT codigo,nombre,apellido,ciclo,turno,area,uid FROM usuarios WHERE rol='estudiante' AND archived_at IS NULL ORDER BY apellido,nombre",
     )
     .all();
+  const canReadContacts = req.session.role === "admin";
   res.json(
     rows.map((u) => ({
       ...u,
-      contacts: db
-        .prepare(
-          "SELECT id,name,phone,consent,active FROM contacts WHERE user_uid=?",
-        )
-        .all(u.uid),
+      ...(canReadContacts
+        ? {
+            contacts: db
+              .prepare(
+                "SELECT id,name,phone,consent,active FROM contacts WHERE user_uid=?",
+              )
+              .all(u.uid),
+          }
+        : { contacts: [] }),
     })),
   );
 });
