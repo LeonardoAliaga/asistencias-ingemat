@@ -3186,7 +3186,7 @@ test("optional profile crop can be framed, saved and removed on mobile and deskt
   expect(originalAfterSecondSave.equals(originalAfterFirstSave)).toBe(true);
 
   await open();
-  await expect(page.locator("#profile-zoom-value")).toHaveText("2.5×");
+  await expect(page.locator("#profile-zoom-value")).toHaveText("2.50×");
   await page.locator("#profile-zoom").fill("1");
   await save();
   const usersAfterThirdSave = await (await page.request.get("/api/usuarios")).json();
