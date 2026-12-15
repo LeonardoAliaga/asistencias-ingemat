@@ -195,9 +195,9 @@ function mostrarBarcodeModal(codigo) {
   const closeBtn = document.getElementById("close-barcode");
   if (closeBtn) closeBtn.onclick = () => (modal.style.display = "none");
 
-  window.onclick = function (event) {
+  modal.addEventListener("click", (event) => {
     if (event.target === modal) modal.style.display = "none";
-  };
+  });
 
   // Notas: cargar y guardar en archivo separado via API
   const notesTextarea = document.getElementById("barcode-notes");
