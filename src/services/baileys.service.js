@@ -33,7 +33,8 @@ function createBaileysService({
     note: "Conecta WhatsApp y vincula tu teléfono antes de activar los avisos.",
   };
   let qr = null,
-    resetting = false;
+    resetting = false,
+    restartAfterExit = false;
   const pending = new Map();
   const status = () => ({
     ...snapshot,
@@ -86,7 +87,24 @@ function createBaileysService({
   }
   function connect() {
     if (resetting) return status();
-    if (child && snapshot.state === "pairing" && !status().qrAvailable) stop();
+    if (child && snapshot.state === "pairing" && !status().qrAvailable) {
+      const previous = stop();
+      if (previous && previous.exitCode == null) {
+        if (!restartAfterExit) {
+          restartAfterExit = true;
+          const restart = () => {
+            restartAfterExit = false;
+            connect();
+          };
+          previous.once("exit", restart);
+          const forceKill = setTimeout(() => {
+            try { previous.kill("SIGKILL"); } catch {}
+          }, 2000);
+          forceKill.unref?.();
+        }
+        return status();
+      }
+    }
     if (child) return status();
     const token = ++generation;
     snapshot = {
