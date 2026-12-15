@@ -1031,7 +1031,7 @@ function initExportUI() {
       availableCount += filtered.length;
 
       const item = document.createElement("div");
-      item.className = "accordion-item export-accordion-item";
+      item.className = "accordion-item export-accordion-item export-cycle-item";
 
       const header = document.createElement("div");
       header.className =
