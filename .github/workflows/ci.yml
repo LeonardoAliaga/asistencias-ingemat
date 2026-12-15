@@ -31,19 +31,9 @@ jobs:
       - run: npx playwright install chromium
       - run: npm run test:ui
       - run: npm audit --omit=dev --audit-level=high
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-          cache: pip
-          cache-dependency-path: src/omr/requirements.txt
-      - run: python -m pip install -r src/omr/requirements.txt
-      - run: npm run omr:doctor
-      - run: npm run check
-      - run: npm test
-      - run: npm run test:omr
   windows-install:
     runs-on: windows-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
@@ -62,3 +52,13 @@ jobs:
           NODE_GYP_FORCE_PYTHON: C:/ingemat-no-build-toolchain/python.exe
       - run: npm run install:doctor
       - run: npm run whatsapp:doctor
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: src/omr/requirements.txt
+      - run: python -m pip install -r src/omr/requirements.txt
+      - run: npm run omr:doctor
+      - run: npm run check
+      - run: npm test
+      - run: npm run test:omr
