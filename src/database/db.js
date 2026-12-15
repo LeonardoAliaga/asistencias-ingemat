@@ -9,6 +9,9 @@ fs.chmodSync(dbPath, 0o600);
 db.pragma("foreign_keys = ON");
 db.pragma("journal_mode = WAL");
 db.pragma("busy_timeout = 5000");
+// La tabla de control debe existir antes de consultar el estado de las migraciones.
+// La migración 002 también la crea, pero las bases nuevas llegan aquí antes de ejecutarla.
+db.exec("CREATE TABLE IF NOT EXISTS schema_migrations(version INTEGER PRIMARY KEY, applied_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");
 let migrated = false;
 try {
   migrated = !!db
