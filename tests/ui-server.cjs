@@ -12,6 +12,9 @@ const { createApp } = require("../app"),
   db = require("../src/database/db");
 db.prepare("INSERT INTO ciclos(nombre) VALUES(?)").run("ANUAL");
 const app = createApp();
+// El flujo de cambio obligatorio de contraseña se cubre en las pruebas de API.
+// Las pruebas UI necesitan una cuenta administrativa ya habilitada para poder recorrer el panel.
+db.prepare("UPDATE accounts SET must_change_password=0 WHERE username=?").run("admin");
 for (const [code, name, area] of [
   ["DEMO001", "ANA DEMO", "A"],
   ["DEMO002", "LUIS DEMO", "C"],
