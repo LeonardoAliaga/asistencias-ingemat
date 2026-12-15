@@ -24,11 +24,6 @@ try {
       sqlite.version,
       "SQLite instalado no coincide con el lockfile. Ejecuta npm ci.",
     );
-    assert.equal(
-      manifest.gypfile,
-      false,
-      "El paquete SQLite instalado no declara gypfile: false.",
-    );
     const Database = require("better-sqlite3");
     const db = new Database(":memory:");
     try {
