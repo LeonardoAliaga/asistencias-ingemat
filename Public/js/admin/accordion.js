@@ -14,16 +14,21 @@ export function initAccordion() {
       const targetId = this.getAttribute("data-target");
       const content = document.getElementById(targetId);
 
-      // Cierra los demás acordeones
-      document.querySelectorAll(".accordion-header").forEach((h) => {
-        if (h !== this) {
-          h.classList.remove("active");
-          h.setAttribute("aria-expanded", "false");
-        }
-      });
-      document.querySelectorAll(".accordion-content").forEach((c) => {
-        if (c !== content) c.classList.remove("show");
-      });
+      if (!this.classList.contains("export-selected-cycle-header")) {
+        const scope =
+          this.closest("[data-accordion-scope]") ||
+          this.parentElement?.parentElement ||
+          document;
+        scope.querySelectorAll(".accordion-header").forEach((h) => {
+          if (h !== this) {
+            h.classList.remove("active");
+            h.setAttribute("aria-expanded", "false");
+          }
+        });
+        scope.querySelectorAll(".accordion-content").forEach((c) => {
+          if (c !== content) c.classList.remove("show");
+        });
+      }
 
       // Toggle del actual
       this.classList.toggle("active");
