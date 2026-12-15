@@ -1125,7 +1125,7 @@ function initExportUI() {
         const list = document.createElement("ul");
         for (const student of roster) {
           const row = document.createElement("li");
-          row.className = "person-row export-person-row";
+          row.className = "person-row export-person-row export-student-row";
           row.dataset.code = student.codigo;
 
           const identity = document.createElement("div");
