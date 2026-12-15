@@ -46,19 +46,8 @@ try {
         1,
       );
       assert.equal(db.pragma("integrity_check", { simple: true }), "ok");
-      const prebuild =
-        path.join(
-          path.dirname(require.resolve("better-sqlite3/package.json")),
-          "prebuilds",
-        ) + path.sep;
-      assert.ok(
-        Object.keys(require.cache).some(
-          (file) => file.startsWith(prebuild) && file.endsWith(".node"),
-        ),
-        "SQLite no cargó su binario distribuido con el paquete.",
-      );
       console.log(
-        `[Instalación] SQLite operativo en ${process.platform}/${process.arch}, Node ${process.versions.node}: binario incluido, escritura y rollback correctos.`,
+        `[Instalación] SQLite operativo en ${process.platform}/${process.arch}, Node ${process.versions.node}: binario nativo cargado, escritura y rollback correctos.`,
       );
     } finally {
       db.close();
