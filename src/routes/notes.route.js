@@ -1,14 +1,10 @@
 const express = require("express");
 const db = require("../database/db");
+const { requireAdmin } = require("../middleware/auth.middleware");
 
 const router = express.Router();
 
-function requireAdminMiddleware(req, res, next) {
-  if (req.session && req.session.admin) return next();
-  return res.status(401).json({ exito: false, mensaje: "No autorizado" });
-}
-
-router.use(requireAdminMiddleware);
+router.use(requireAdmin);
 
 router.get("/:codigo", (req, res) => {
   const { codigo } = req.params;
