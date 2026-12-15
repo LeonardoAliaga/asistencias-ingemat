@@ -3200,7 +3200,7 @@ test("optional profile crop can be framed, saved and removed on mobile and deskt
   await page.fill("#people-search", "DEMO003");
   await page.setViewportSize({width:390,height:844});
   await open();
-  await expect(page.locator("#profile-camera")).toBeVisible();
+  await expect(page.locator('label[for="profile-camera"]')).toBeVisible();
   await expect(page.locator("#profile-camera")).toHaveAttribute("capture","user");
   await page.locator("#profile-camera").setInputFiles(file);
   await expect(page.locator("#profile-status")).toContainText("Arrastra");
@@ -3229,7 +3229,7 @@ test("carnets can be selected by cycle and export only the chosen students", asy
   await expect(page.locator("#export-selected-list")).toContainText(firstStudentCode);
   await expect(cycle.locator(".export-student-row").filter({ hasText: firstStudentCode })).toHaveCount(0);
 
-  await cycle.getByRole("button", { name: /Añadir a todos/ }).click();
+  await cycle.locator(".export-add-all").click();
   await expect(page.locator("#export-selected-count")).toHaveText(String(initialCycleTotal));
   await expect(cycle.locator(".export-student-row")).toHaveCount(0);
   await expect(page.locator("#btn-descargar-pdf")).toBeEnabled();
