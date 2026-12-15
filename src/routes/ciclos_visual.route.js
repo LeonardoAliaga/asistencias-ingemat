@@ -1,5 +1,6 @@
 const express = require("express");
 const db = require("../database/db");
+const { requireAdmin } = require("../middleware/auth.middleware");
 
 const router = express.Router();
 
@@ -47,13 +48,10 @@ router.get("/:slug", (req, res) => {
   const c = (data.ciclos || []).find((x) => x.slug === req.params.slug);
   if (!c)
     return res.status(404).json({ exito: false, mensaje: "No encontrado" });
+  if (!c.published)
+    return requireAdmin(req, res, () => res.json({ exito: true, ciclo: c }));
   res.json({ exito: true, ciclo: c });
 });
-
-function requireAdmin(req, res, next) {
-  if (req.session && req.session.admin) return next();
-  return res.status(401).json({ exito: false, mensaje: "No autorizado" });
-}
 
 // Create
 router.post("/", requireAdmin, (req, res) => {
