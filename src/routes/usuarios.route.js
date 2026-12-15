@@ -425,6 +425,7 @@ router.put("/:codigo", async (req, res) => {
           ["omr_sheets", "student_code"],
           ["attendance", "student_code"],
           ["grade_history", "student_code"],
+          ["exam_roster", "code_snapshot"],
         ])
           db.prepare(`UPDATE ${table} SET ${column}=? WHERE ${column}=?`).run(
             nuevoCodigo,
@@ -513,9 +514,21 @@ router.delete("/:codigo", (req, res) => {
         mensaje:
           "Este usuario tiene historial académico. Conserva su registro y cambia su ciclo si corresponde.",
       });
-    const info = db
-      .prepare("DELETE FROM usuarios WHERE codigo = ?")
-      .run(codigoAEliminar);
+    const contactIds = db
+      .prepare("SELECT id FROM contacts WHERE user_uid=?")
+      .all(user.uid)
+      .map((row) => row.id);
+    db.transaction(() => {
+      if (contactIds.length)
+        db.prepare(
+          "UPDATE outbox SET status='cancelled',error='Estudiante eliminado',updated_at=CURRENT_TIMESTAMP WHERE contact_id IN (" +
+            contactIds.map(() => "?").join(",") +
+            ") AND status IN ('pending','retry','sending','unknown')",
+        ).run(...contactIds);
+      db.prepare("DELETE FROM contacts WHERE user_uid=?").run(user.uid);
+      db.prepare("DELETE FROM usuarios WHERE codigo = ?").run(codigoAEliminar);
+    })();
+    const info = { changes: 1 };
     if (info.changes === 0) {
       return res
         .status(404)
