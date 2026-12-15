@@ -913,8 +913,8 @@ test("search finds both shifts and restores the directory tabs when cleared", as
   ).toBeVisible();
   await page.fill("#people-search", "");
   await page.locator("#vista-usuarios-list .accordion-header").filter({ hasText: "ANUAL" }).click();
-  await expect(page.locator(".turno-tabs")).toBeVisible();
-  await page.locator('.turno-tab[data-turno="tarde"]').click();
+  await expect(page.locator("#vista-usuarios-list .turno-tabs")).toBeVisible();
+  await page.locator('#vista-usuarios-list .turno-tab[data-turno="tarde"]').click();
   await expect(
     page.locator(".person-row:visible").filter({ hasText: "DEMO003" }),
   ).toBeVisible();
