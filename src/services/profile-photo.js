@@ -60,15 +60,11 @@ async function decodeOriginal(value) {
 
   try {
     const image = await loadImage(bytes);
-    const maxSide = 1600;
-    const scale = Math.min(1, maxSide / Math.max(image.width, image.height));
-    const width = Math.max(1, Math.round(image.width * scale));
-    const height = Math.max(1, Math.round(image.height * scale));
-    const canvas = createCanvas(width, height);
+    const canvas = createCanvas(image.width, image.height);
     const ctx = canvas.getContext("2d");
     ctx.fillStyle = "#fff";
-    ctx.fillRect(0, 0, width, height);
-    ctx.drawImage(image, 0, 0, width, height);
+    ctx.fillRect(0, 0, image.width, image.height);
+    ctx.drawImage(image, 0, 0, image.width, image.height);
     return canvas.toBuffer("image/jpeg", 92);
   } catch {
     throw invalid();
