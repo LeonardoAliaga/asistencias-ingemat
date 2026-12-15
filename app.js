@@ -11,6 +11,7 @@ const { ejecutarMigracionInicial } = require("./src/database/migrador");
 const auth = require("./src/services/auth.service");
 const {
   requireAuthenticated,
+  requireAuthenticatedAllowPasswordChange,
   requireAdmin,
   requirePermission,
 } = require("./src/middleware/auth.middleware");
@@ -36,9 +37,6 @@ function createApp() {
           defaultSrc: ["'self'"],
           scriptSrc: [
             "'self'",
-            "'unsafe-inline'",
-            "https://cdn.jsdelivr.net",
-            "https://cdnjs.cloudflare.com",
           ],
           styleSrc: [
             "'self'",
@@ -54,7 +52,7 @@ function createApp() {
           ],
           imgSrc: ["'self'", "data:", "blob:"],
           mediaSrc: ["'self'", "blob:"],
-          frameSrc: ["'self'", "blob:", "https://www.google.com"],
+          frameSrc: ["'self'", "blob:"],
           connectSrc: ["'self'"],
           workerSrc: ["'self'", "blob:"],
           upgradeInsecureRequests: config.production ? [] : null,
@@ -137,6 +135,16 @@ function createApp() {
       });
     next();
   });
+  const passwordLimiter = rateLimit({
+    windowMs: 15 * 60000,
+    limit: 10,
+    standardHeaders: "draft-8",
+    legacyHeaders: false,
+    message: {
+      exito: false,
+      mensaje: "Demasiados cambios de contraseña. Espera 15 minutos.",
+    },
+  });
   const loginLimiter = rateLimit({
     windowMs: 15 * 60000,
     limit: 10,
@@ -190,7 +198,11 @@ function createApp() {
       res.json({ exito: true });
     }),
   );
-  app.post("/admin/password", requireAuthenticated, (req, res) => {
+  app.post(
+    "/admin/password",
+    passwordLimiter,
+    requireAuthenticatedAllowPasswordChange,
+    (req, res) => {
     auth.validatePassword(req.body.nueva);
     const account = db
       .prepare("SELECT * FROM accounts WHERE id=?")
@@ -206,7 +218,8 @@ function createApp() {
       exito: true,
       mensaje: "Contraseña actualizada. Las demás sesiones se han cerrado.",
     });
-  });
+  },
+  );
   app.get("/health", (req, res) =>
     res.json({ ok: !!db.prepare("SELECT 1 ok").get().ok, version: "2.0.0" }),
   );
@@ -214,7 +227,7 @@ function createApp() {
   app.use("/api", require("./src/routes/api.route"));
   const adminPage = (req, res) => {
     if (!req.session.accountId) return res.redirect("/pages/admin-login.html");
-    return requireAuthenticated(req, res, () =>
+    return requireAuthenticatedAllowPasswordChange(req, res, () =>
       res.sendFile(path.join(__dirname, "Public/pages/admin.html")),
     );
   };
