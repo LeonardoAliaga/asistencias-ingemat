@@ -54,7 +54,11 @@ function runNaps(args, { signal, timeout = 300000 } = {}) {
           504,
         ),
       );
-      child.kill();
+      try { child.kill("SIGTERM"); } catch {}
+      const forceKill = setTimeout(() => {
+        try { child.kill("SIGKILL"); } catch {}
+      }, 2000);
+      forceKill.unref?.();
     }, timeout);
     child.stdout.setEncoding("utf8");
     child.stderr.setEncoding("utf8");

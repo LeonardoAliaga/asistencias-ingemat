@@ -559,8 +559,8 @@ export function initModalEvents() {
     btnDownloadImage.addEventListener("click", descargarImagenPNG);
   }
 
-  // Cierre global por clic afuera o tecla Escape
-  window.onclick = function (event) {
+  // Cierre por clic afuera o tecla Escape
+  window.addEventListener("click", function (event) {
     if (event.target == modalPreview) {
       modalPreview.style.display = "none";
       if (previewContent) previewContent.innerHTML = "";
@@ -568,7 +568,7 @@ export function initModalEvents() {
     } else if (event.target == modalImage) {
       modalImage.style.display = "none";
     }
-  };
+  });
 
   window.addEventListener("keydown", function (event) {
     if (event.key === "Escape" || event.key === "Esc") {

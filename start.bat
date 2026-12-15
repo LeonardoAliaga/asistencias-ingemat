@@ -18,7 +18,7 @@ if errorlevel 1 (
   node app.js
 ) else (
   if not exist "data\logs" mkdir "data\logs"
-  call pm2 startOrReload ecosystem.config.cjs --only ingemat
+  call pm2 startOrReload ecosystem.config.cjs --only ingemat --env production
   if errorlevel 1 exit /b 1
   call pm2 save
   echo INGEMAT iniciado. Usa pm2 logs ingemat para consultar el registro.

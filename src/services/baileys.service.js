@@ -3,6 +3,8 @@ const { EventEmitter } = require("node:events");
 const path = require("node:path");
 const fs = require("node:fs");
 const config = require("../config");
+const BAILEYS_VERSION =
+  require("../../package.json").optionalDependencies?.["@whiskeysockets/baileys"] || "unknown";
 const { GROUP_ID, isPhone, readAttachment } = require("../whatsapp/media.cjs");
 const REVIEW_NOTE =
   "WhatsApp no está disponible. Revisa el paquete Baileys y su versión. La aplicación sigue funcionando y los avisos pendientes se conservan.";
@@ -31,12 +33,13 @@ function createBaileysService({
     note: "Conecta WhatsApp y vincula tu teléfono antes de activar los avisos.",
   };
   let qr = null,
-    resetting = false;
+    resetting = false,
+    restartAfterExit = false;
   const pending = new Map();
   const status = () => ({
     ...snapshot,
     connected: snapshot.state === "connected",
-    version: "7.0.0-rc14",
+    version: BAILEYS_VERSION,
     qrAvailable: !!qr && qr.expiresAt > Date.now(),
     qrExpiresAt: qr?.expiresAt || null,
   });
@@ -84,7 +87,24 @@ function createBaileysService({
   }
   function connect() {
     if (resetting) return status();
-    if (child && snapshot.state === "pairing" && !status().qrAvailable) stop();
+    if (child && snapshot.state === "pairing" && !status().qrAvailable) {
+      const previous = stop();
+      if (previous && previous.exitCode == null) {
+        if (!restartAfterExit) {
+          restartAfterExit = true;
+          const restart = () => {
+            restartAfterExit = false;
+            connect();
+          };
+          previous.once("exit", restart);
+          const forceKill = setTimeout(() => {
+            try { previous.kill("SIGKILL"); } catch {}
+          }, 2000);
+          forceKill.unref?.();
+        }
+        return status();
+      }
+    }
     if (child) return status();
     const token = ++generation;
     snapshot = {

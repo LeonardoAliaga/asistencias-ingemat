@@ -107,7 +107,11 @@ function executePython(
           "OMR_TIMEOUT",
         ),
       );
-      child.kill();
+      try { child.kill("SIGTERM"); } catch {}
+      const forceKill = setTimeout(() => {
+        try { child.kill("SIGKILL"); } catch {}
+      }, 2000);
+      forceKill.unref?.();
     }, timeoutMs);
     child.stdout.setEncoding("utf8");
     child.stderr.setEncoding("utf8");

@@ -1,6 +1,8 @@
 // This process owns the third-party package, network connection and auth database.
 // It never imports the academy database, HTTP app or academic services.
 const QRCode = require("qrcode");
+const BAILEYS_VERSION =
+  require("../../package.json").optionalDependencies?.["@whiskeysockets/baileys"] || "unknown";
 const { openAuthStore } = require("./auth-store.cjs");
 const { GROUP_ID, isPhone, mediaContent } = require("./media.cjs");
 let socket,
@@ -71,7 +73,7 @@ async function start() {
   }
   if (process.argv.includes("--diagnose")) {
     console.log(
-      "Baileys 7.0.0-rc14: carga y contratos básicos correctos. No se conectó ninguna cuenta.",
+      `Baileys ${BAILEYS_VERSION}: carga y contratos básicos correctos. No se conectó ninguna cuenta.`,
     );
     process.exit(0);
   }
@@ -270,7 +272,6 @@ async function start() {
           ? status : null;
         emit({ type: "result", id: message.id, ok: false,
           notSent: false, providerStatus });
-        fatal("BAILEYS_SEND_ERROR", providerStatus ? "STATUS_" + providerStatus : "");
       } finally {
         sending = false;
       }

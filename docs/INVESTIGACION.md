@@ -26,7 +26,7 @@ La plantilla usa cuatro marcadores ArUco distintos para corregir orientación y 
 
 ## WhatsApp: decisión implementada
 
-La academia eligió [Baileys / WhiskeySockets](https://github.com/WhiskeySockets/Baileys), biblioteca abierta sin navegador, como único transporte. Se fija `@whiskeysockets/baileys` a `7.0.0-rc14`; la [página de releases](https://github.com/WhiskeySockets/Baileys/releases) la identifica como RC. No se promete inmunidad a cambios del protocolo ni a restricciones de WhatsApp. La integración de API de pago fue retirada del código, la interfaz y las instrucciones de operación.
+La academia eligió [Baileys / WhiskeySockets](https://github.com/WhiskeySockets/Baileys), biblioteca abierta sin navegador, como único transporte. Se fija `@whiskeysockets/baileys` a `la versión declarada en `package.json``; la [página de releases](https://github.com/WhiskeySockets/Baileys/releases) la identifica como RC. No se promete inmunidad a cambios del protocolo ni a restricciones de WhatsApp. La integración de API de pago fue retirada del código, la interfaz y las instrucciones de operación.
 
 El paquete se carga únicamente en un proceso hijo, con heap JS acotado, plazos, latidos, reconexión limitada y apertura de circuito ante fallos. El servidor académico no importa la biblioteca. La persistencia SQL guarda credenciales y claves Signal, de acuerdo con la [recomendación de sesión](https://github.com/WhiskeySockets/docs/blob/main/authentication/session-management.mdx), en una base separada de las notas. No se usa el helper de múltiples archivos en producción.
 

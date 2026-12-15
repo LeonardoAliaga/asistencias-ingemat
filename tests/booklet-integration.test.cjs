@@ -168,7 +168,7 @@ for (const [format, examDefinition] of variants)
     const code = `import sys,json,importlib.util,cv2,numpy as np
 from pathlib import Path
 spec=importlib.util.spec_from_file_location('r','src/omr/reader.py');r=importlib.util.module_from_spec(spec);spec.loader.exec_module(r)
-job=json.load(open(sys.argv[1]));out=Path(job['photosDir']);out.mkdir();number=0
+job=json.load(open(sys.argv[1], encoding='utf-8'));out=Path(job['photosDir']);out.mkdir();number=0
 physical_pages=list(r.images(job['pdf']))
 assert len(physical_pages)==(2 if 'quarter' in job['pdf'] else 1)
 if len(physical_pages)==2:

@@ -3,6 +3,13 @@ class SQLiteSessionStore extends session.Store {
   constructor(db) {
     super();
     this.db = db;
+    this.cleanupTimer = setInterval(() => this.cleanup(), 15 * 60000);
+    this.cleanupTimer.unref?.();
+  }
+  cleanup() {
+    try {
+      this.db.prepare("DELETE FROM sessions WHERE expires<?").run(Date.now());
+    } catch {}
   }
   get(sid, cb) {
     try {
@@ -24,7 +31,6 @@ class SQLiteSessionStore extends session.Store {
           "INSERT INTO sessions(sid,data,expires) VALUES(?,?,?) ON CONFLICT(sid) DO UPDATE SET data=excluded.data,expires=excluded.expires",
         )
         .run(sid, JSON.stringify(data), expires);
-      this.db.prepare("DELETE FROM sessions WHERE expires<?").run(Date.now());
       cb(null);
     } catch (e) {
       cb(e);

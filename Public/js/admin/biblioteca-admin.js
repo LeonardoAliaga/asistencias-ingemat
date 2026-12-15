@@ -226,7 +226,7 @@ function renderAdminBookshelf(secciones, libros) {
   if (searchInput && !searchInput.dataset.listener) {
     searchInput.dataset.listener = "true";
     searchInput.addEventListener("input", () =>
-      renderAdminBookshelf(secciones, libros),
+      renderAdminBookshelf(adminSeccionesCache, adminLibrosCache),
     );
   }
 }

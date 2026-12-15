@@ -36,6 +36,12 @@ function get24hFromPicker(hrId, minId, ampmId) {
   }
 }
 
+const nuevoCicloNombre = document.getElementById("nuevo-ciclo-nombre");
+if (nuevoCicloNombre)
+  nuevoCicloNombre.addEventListener("input", () => {
+    nuevoCicloNombre.value = nuevoCicloNombre.value.toUpperCase();
+  });
+
 // Formulario Horarios
 const formHorarios = document.getElementById("form-horarios");
 if (formHorarios) {
@@ -396,10 +402,10 @@ if (formEditar) {
         "msg-editar-usuario",
         data.mensaje || "Usuario actualizado.",
       );
-      const modalEl = document.getElementById("edit-user-modal");
-      if (modalEl) modalEl.style.display = "none";
       await cargarUsuarios(true);
       window.dispatchEvent(new Event("peopleUpdated"));
+      const modalEl = document.getElementById("edit-user-modal");
+      if (modalEl) modalEl.style.display = "none";
     } catch (error) {
       showGlobalMessage("msg-editar-usuario", `Error: ${error.message}`, true);
     } finally {

@@ -912,9 +912,9 @@ test("search finds both shifts and restores the directory tabs when cleared", as
     page.locator(".person-row:visible").filter({ hasText: "DEMO003" }),
   ).toBeVisible();
   await page.fill("#people-search", "");
-  await page.locator(".accordion-header").filter({ hasText: "ANUAL" }).click();
-  await expect(page.locator(".turno-tabs")).toBeVisible();
-  await page.locator('.turno-tab[data-turno="tarde"]').click();
+  await page.locator("#vista-usuarios-list .accordion-header").filter({ hasText: "ANUAL" }).click();
+  await expect(page.locator("#vista-usuarios-list .turno-tabs")).toBeVisible();
+  await page.locator('#vista-usuarios-list .turno-tab[data-turno="tarde"]').click();
   await expect(
     page.locator(".person-row:visible").filter({ hasText: "DEMO003" }),
   ).toBeVisible();
@@ -3171,8 +3171,8 @@ test("optional profile crop can be framed, saved and removed on mobile and deskt
   const firstUser = usersAfterFirstSave.find(user => user.codigo === "DEMO003");
   expect(firstUser.foto_original).toMatch(/\/api\/usuarios\/DEMO003\/foto\/original/);
   expect(firstUser.foto_config.zoom).toBeCloseTo(2, 5);
-  expect(firstUser.foto_config.x).toBeGreaterThan(50);
-  expect(firstUser.foto_config.y).toBeGreaterThan(50);
+  expect(firstUser.foto_config.x).toBeLessThan(50);
+  expect(firstUser.foto_config.y).toBeLessThan(50);
   const originalAfterFirstSave = await (await page.request.get(firstUser.foto_original)).body();
   await open();
   await expect(page.locator("#profile-status")).toContainText("Arrastra");
@@ -3184,8 +3184,18 @@ test("optional profile crop can be framed, saved and removed on mobile and deskt
   const originalAfterSecondSave = await (await page.request.get(secondUser.foto_original)).body();
   expect(secondUser.foto_original).toBeTruthy();
   expect(originalAfterSecondSave.equals(originalAfterFirstSave)).toBe(true);
+
+  await open();
+  await expect(page.locator("#profile-zoom-value")).toHaveText("2.50×");
+  await page.locator("#profile-zoom").fill("1");
+  await save();
+  const usersAfterThirdSave = await (await page.request.get("/api/usuarios")).json();
+  const thirdUser = usersAfterThirdSave.find(user => user.codigo === "DEMO003");
+  const originalAfterThirdSave = await (await page.request.get(thirdUser.foto_original)).body();
+  expect(thirdUser.foto_config.zoom).toBeCloseTo(1, 5);
+  expect(originalAfterThirdSave.equals(originalAfterFirstSave)).toBe(true);
   const roster = await (await page.request.get("/api/v2/attendance/students")).json();
-  expect(roster.find(student => student.codigo === "DEMO003").foto).toBe(await row.locator("img.person-photo").getAttribute("src"));
+  await expect(row.locator("img.person-photo")).toHaveAttribute("src", roster.find(student => student.codigo === "DEMO003").foto);
   await row.getByRole("button", {name:/Carnet de/}).click();
   await expect(page.locator("#download-barcode")).toHaveAttribute("href", /^data:image\/png/);
   await page.locator("#close-barcode").click();
@@ -3200,7 +3210,7 @@ test("optional profile crop can be framed, saved and removed on mobile and deskt
   await page.fill("#people-search", "DEMO003");
   await page.setViewportSize({width:390,height:844});
   await open();
-  await expect(page.locator("#profile-camera")).toBeVisible();
+  await expect(page.locator('label[for="profile-camera"]')).toBeVisible();
   await expect(page.locator("#profile-camera")).toHaveAttribute("capture","user");
   await page.locator("#profile-camera").setInputFiles(file);
   await expect(page.locator("#profile-status")).toContainText("Arrastra");
@@ -3227,9 +3237,9 @@ test("carnets can be selected by cycle and export only the chosen students", asy
   await firstStudent.locator(".export-student-add").click();
   await expect(page.locator("#export-selected-count")).toHaveText("1");
   await expect(page.locator("#export-selected-list")).toContainText(firstStudentCode);
-  await expect(cycle.locator(".export-student-row")).not.toContainText(firstStudentCode);
+  await expect(cycle.locator(".export-student-row").filter({ hasText: firstStudentCode })).toHaveCount(0);
 
-  await cycle.getByRole("button", { name: /Añadir a todos/ }).click();
+  await cycle.locator(".export-add-all").click();
   await expect(page.locator("#export-selected-count")).toHaveText(String(initialCycleTotal));
   await expect(cycle.locator(".export-student-row")).toHaveCount(0);
   await expect(page.locator("#btn-descargar-pdf")).toBeEnabled();

@@ -331,7 +331,7 @@ document.addEventListener("DOMContentLoaded", () => {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             imageData: currentBase64Image,
-            imageName: imageName, // <-- ENVIAR EL NOMBRE
+            imageName: uploadNameInput.value.trim(),
           }),
         });
         const data = await res.json();

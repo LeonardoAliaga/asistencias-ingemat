@@ -18,6 +18,7 @@ const {
 } = require("../src/services/omr-pdf.service");
 const { adaptiveLayout } = require("../src/services/omr-adaptive-layout");
 const { normalizeDefinition } = require("../src/services/grading.service");
+const config = require("../src/config");
 const req = { session: { username: "test", role: "admin" } };
 db.prepare("INSERT INTO ciclos(nombre) VALUES(?)").run("ANUAL");
 for (let i = 1; i <= 6; i++)
@@ -128,14 +129,14 @@ test("real PDFs: six 50-question cards and three 100-question cards identify the
     merged = path.join(dir, "mixed.pdf");
   fs.writeFileSync(input, JSON.stringify({ entries, merged }));
   const py = spawnSync(
-    "python3",
+    config.python,
     [
       "-c",
       `
 import json,sys
 import pypdfium2 as pdfium
 from PIL import ImageDraw
-r=json.load(open(sys.argv[1])); images=[]
+r=json.load(open(sys.argv[1], encoding='utf-8')); images=[]
 for entry in r['entries']:
  p=pdfium.PdfDocument(entry['pdf']); page=p[0]; bmp=page.render(scale=300/72); im=bmp.to_pil().convert('RGB'); draw=ImageDraw.Draw(im); spec=entry['spec']; layout=spec['pages'][0]
  for i in range(spec['perSheet']):
@@ -276,14 +277,14 @@ test("existing adaptive cards read across cycles and validate marked areas in ro
   assert.deepEqual(converted.definition, exam.definition);
   fs.writeFileSync(input, JSON.stringify({ pdf, file, layout: spec.pages[0] }));
   const py = spawnSync(
-    "python3",
+    config.python,
     [
       "-c",
       `
 import json,sys,cv2,numpy as np
 import pypdfium2 as pdfium
 from PIL import ImageDraw
-r=json.load(open(sys.argv[1])); p=pdfium.PdfDocument(r['pdf']); page=p[0]; bmp=page.render(scale=300/72); im=bmp.to_pil().convert('RGB'); draw=ImageDraw.Draw(im); l=r['layout']
+r=json.load(open(sys.argv[1], encoding='utf-8')); p=pdfium.PdfDocument(r['pdf']); page=p[0]; bmp=page.render(scale=300/72); im=bmp.to_pil().convert('RGB'); draw=ImageDraw.Draw(im); l=r['layout']
 options=[c['options'][int(d)] for c,d in zip(l['identification']['columns'],'00000001')]+[l['identification']['areas'][1]]+[b['options'][0] for b in l['bubbles']]
 for o in options:
  x=o['x']*300/72; y=o['y']*300/72; radius=o['radius']*300/72*.92; draw.ellipse((x-radius,y-radius,x+radius,y+radius),fill='black')

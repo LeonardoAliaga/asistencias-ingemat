@@ -9,6 +9,9 @@ fs.chmodSync(dbPath, 0o600);
 db.pragma("foreign_keys = ON");
 db.pragma("journal_mode = WAL");
 db.pragma("busy_timeout = 5000");
+// La tabla de control debe existir antes de consultar el estado de las migraciones.
+// La migración 002 también la crea, pero las bases nuevas llegan aquí antes de ejecutarla.
+db.exec("CREATE TABLE IF NOT EXISTS schema_migrations(version INTEGER PRIMARY KEY, applied_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");
 let migrated = false;
 try {
   migrated = !!db
@@ -46,40 +49,34 @@ for (const [table, name, definition] of [
   ["usuarios", "archived_at", "TEXT DEFAULT NULL"],
 ])
   addColumn(table, name, definition);
-db.exec(fs.readFileSync(path.join(__dirname, "migrations/002-v2.sql"), "utf8"));
-db.exec(
-  fs.readFileSync(path.join(__dirname, "migrations/003-camera.sql"), "utf8"),
-);
-db.exec(
-  fs.readFileSync(path.join(__dirname, "migrations/004-scanner.sql"), "utf8"),
-);
-db.exec(
-  fs.readFileSync(
-    path.join(__dirname, "migrations/005-import-history.sql"),
-    "utf8",
-  ),
-);
+function runMigration(version, filename) {
+  if (db.prepare("SELECT 1 FROM schema_migrations WHERE version=?").get(version))
+    return;
+  db.transaction(() => {
+    db.exec(
+      fs.readFileSync(path.join(__dirname, "migrations", filename), "utf8"),
+    );
+    if (version === 2)
+      db.prepare(
+        "INSERT OR IGNORE INTO schema_migrations(version) VALUES(2)",
+      ).run();
+  })();
+}
+runMigration(2, "002-v2.sql");
+runMigration(3, "003-camera.sql");
+runMigration(4, "004-scanner.sql");
+runMigration(5, "005-import-history.sql");
 addColumn("outbox", "contact_id", "TEXT DEFAULT NULL");
 addColumn("outbox", "provider", "TEXT NOT NULL DEFAULT 'meta_cloud'");
 db.exec(
   "CREATE INDEX IF NOT EXISTS outbox_provider_status ON outbox(provider,status,next_attempt_at)",
 );
 // One-time transition: preserve history without replaying paid-provider notices.
-db.exec(
-  fs.readFileSync(path.join(__dirname, "migrations/006-baileys.sql"), "utf8"),
-);
+runMigration(6, "006-baileys.sql");
 addColumn("omr_sheets", "layout_id", "TEXT DEFAULT NULL");
 addColumn("exam_templates", "structure_fixed", "INTEGER NOT NULL DEFAULT 0");
 addColumn("evaluaciones", "template_id", "TEXT DEFAULT NULL");
-if (!db.prepare("SELECT 1 FROM schema_migrations WHERE version=7").get())
-  db.transaction(() =>
-    db.exec(
-      fs.readFileSync(
-        path.join(__dirname, "migrations/007-adaptive-omr.sql"),
-        "utf8",
-      ),
-    ),
-  )();
+runMigration(7, "007-adaptive-omr.sql");
 db.exec(`CREATE TABLE IF NOT EXISTS profile_photos (
   codigo TEXT PRIMARY KEY REFERENCES usuarios(codigo) ON UPDATE CASCADE ON DELETE CASCADE,
   version TEXT NOT NULL, image BLOB NOT NULL, original_image BLOB, crop_config TEXT DEFAULT NULL

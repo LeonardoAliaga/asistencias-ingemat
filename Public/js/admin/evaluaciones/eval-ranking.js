@@ -50,6 +50,7 @@ export function setupRankingSearch() {
   const actionsBox = document.getElementById("eval-ranking-actions");
 
   let currentRankingEvalId = null;
+  let rankingRequestToken = 0;
 
   async function cargarExamenSeleccionado(evalId, areaFiltro = "TODOS") {
     if (!evalId) {
@@ -57,6 +58,7 @@ export function setupRankingSearch() {
       return;
     }
     currentRankingEvalId = evalId;
+    const requestToken = ++rankingRequestToken;
 
     try {
       const url =
@@ -66,6 +68,8 @@ export function setupRankingSearch() {
 
       const res = await fetch(url);
       const data = await res.json();
+      if (requestToken !== rankingRequestToken || currentRankingEvalId !== evalId)
+        return;
       if (data.exito) {
         if (noSelectionBox) noSelectionBox.style.display = "none";
         if (contentBox) contentBox.style.display = "block";

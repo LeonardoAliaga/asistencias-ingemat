@@ -195,9 +195,9 @@ function mostrarBarcodeModal(codigo) {
   const closeBtn = document.getElementById("close-barcode");
   if (closeBtn) closeBtn.onclick = () => (modal.style.display = "none");
 
-  window.onclick = function (event) {
+  modal.addEventListener("click", (event) => {
     if (event.target === modal) modal.style.display = "none";
-  };
+  });
 
   // Notas: cargar y guardar en archivo separado via API
   const notesTextarea = document.getElementById("barcode-notes");
@@ -1031,7 +1031,7 @@ function initExportUI() {
       availableCount += filtered.length;
 
       const item = document.createElement("div");
-      item.className = "accordion-item export-accordion-item";
+      item.className = "accordion-item export-accordion-item export-cycle-item";
 
       const header = document.createElement("div");
       header.className =
@@ -1125,7 +1125,7 @@ function initExportUI() {
         const list = document.createElement("ul");
         for (const student of roster) {
           const row = document.createElement("li");
-          row.className = "person-row export-person-row";
+          row.className = "person-row export-person-row export-student-row";
           row.dataset.code = student.codigo;
 
           const identity = document.createElement("div");

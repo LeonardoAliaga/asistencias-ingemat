@@ -9,7 +9,7 @@
     "migrate": "node src/database/migrador.js",
     "test": "node --test --test-concurrency=1 tests/*.test.cjs",
     "omr:doctor": "node scripts/check-omr.cjs",
-    "test:omr": "python3 -m unittest discover -s tests -p \"test_*.py\"",
+    "test:omr": "node scripts/run-python.cjs -m unittest discover -s tests -p \"test_*.py\"",
     "check": "node scripts/check-syntax.cjs",
     "install:doctor": "node scripts/check-install.cjs",
     "test:ui": "playwright test",
@@ -26,7 +26,7 @@
     "better-sqlite3": "12.11.1",
     "bootstrap-icons": "^1.13.2",
     "csv-parse": "^7.0.3",
-    "dompurify": "^3.4.17",
+    "dompurify": "^3.5.1",
     "exceljs": "^4.4.0",
     "express": "^5.3.0",
     "express-rate-limit": "^8.7.3",
@@ -54,7 +54,9 @@
   "overrides": {
     "exceljs": {
       "uuid": "^11.1.1"
-    }
+    },
+    "ws": "^8.23.2",
+    "unzipper": "^0.12.5"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.0",

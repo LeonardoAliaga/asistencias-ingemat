@@ -22,6 +22,7 @@ const {
 
 const router = express.Router();
 const { recordsDir: registrosPath } = require("../config");
+let justificationQueue = Promise.resolve();
 
 // Helper para asegurar que la carpeta Registros exista
 function ensureRegistrosDir() {
@@ -321,7 +322,7 @@ router.get("/preview/:archivo", async (req, res) => {
 });
 
 // --- NUEVA RUTA PARA JUSTIFICAR FALTAS ---
-router.post("/justificar", async (req, res) => {
+async function justifyLegacyAttendance(req, res) {
   const { codigo, fecha } = req.body; // fecha debe ser "DD-MM-YYYY"
 
   if (!codigo || !fecha) {
@@ -446,7 +447,14 @@ router.post("/justificar", async (req, res) => {
       .status(500)
       .json({ exito: false, mensaje: "Error interno del servidor." });
   }
+}
+
+router.post("/justificar", (req, res, next) => {
+  const run = justificationQueue.then(() => justifyLegacyAttendance(req, res));
+  justificationQueue = run.catch(() => {});
+  run.catch(next);
 });
+
 // --- FIN NUEVA RUTA ---
 
 // GET /api/excel/:archivo - Descargar archivo Excel (Ruta genérica debe ir al final de los GET)
