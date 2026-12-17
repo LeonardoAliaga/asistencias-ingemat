@@ -5,6 +5,7 @@ const path = require("node:path");
 const markers = require("../omr/markers.json");
 const { adaptiveLayout } = require("./omr-adaptive-layout");
 const { AppError } = require("../utils/errors");
+
 async function makeAdaptivePDF(
   exam,
   { count = 6, form = "A", questions },
@@ -19,6 +20,7 @@ async function makeAdaptivePDF(
       id: randomUUID(),
       number: i + 1,
     }));
+
   const doc = new PDFDocument({
       autoFirstPage: false,
       info: { Title: `Cartillas - ${exam.titulo}` },
@@ -29,8 +31,10 @@ async function makeAdaptivePDF(
     doc.on("end", () => resolve(Buffer.concat(chunks)));
     doc.on("error", reject);
   });
+
   const prefs = doc.ref({ Duplex: "Simplex", PrintScaling: "None" });
   doc._root.data.ViewerPreferences = prefs;
+
   const text = (
     value,
     x,
@@ -45,24 +49,28 @@ async function makeAdaptivePDF(
       .font(bold ? "Helvetica-Bold" : "Helvetica")
       .fontSize(size)
       .text(String(value), x, y, { width, height, lineBreak: false });
+
   const circle = (opt, label) => {
     doc
       .strokeColor("#555555")
       .lineWidth(0.35)
       .circle(opt.x, opt.y, opt.radius)
       .stroke();
-    if (label !== undefined)
+    if (label !== undefined) {
+      const fSize = opt.fontSize || 4.4;
       doc
         .fillColor("black")
         .font("Helvetica")
-        .fontSize(4.4)
-        .text(label, opt.x - 4, opt.y - 1.6, {
-          width: 8,
-          height: 6,
+        .fontSize(fSize)
+        .text(label, opt.x - opt.radius - 1, opt.y - fSize * 0.36, {
+          width: (opt.radius + 1) * 2,
+          height: fSize + 2,
           align: "center",
           lineBreak: false,
         });
+    }
   };
+
   function draw(item) {
     for (const m of layout.markers) {
       const cell = m.size / 6;
@@ -79,21 +87,38 @@ async function makeAdaptivePDF(
               )
               .fill();
     }
+
+    const { header, footer, identification } = layout;
     doc.image(
       path.join(__dirname, "../../Public/img/logo-examen.png"),
-      22,
-      24,
-      { width: 48, height: 21 },
+      header.logo.x,
+      header.logo.y,
+      { width: header.logo.width, height: header.logo.height },
     );
-    text(exam.titulo, 78, 22, 7, layout.width - 152, true, 18);
-    text(`${questions} | Versión ${form}`, 78, 42, 5, layout.width - 152);
+    text(
+      exam.titulo,
+      header.title.x,
+      header.title.y,
+      header.title.size,
+      header.title.width,
+      true,
+      header.title.height,
+    );
+    text(
+      `${questions} | Versión ${form}`,
+      header.subtitle.x,
+      header.subtitle.y,
+      header.subtitle.size,
+      header.subtitle.width,
+    );
     text(
       `Cartilla ${item.number} | Control ${item.id.slice(-8)}`,
-      78,
-      51,
-      4.5,
-      layout.width - 152,
+      header.control.x,
+      header.control.y,
+      header.control.size,
+      header.control.width,
     );
+
     const matrix = QRCode.create(qrPayload(item.id, 1, 5), {
         errorCorrectionLevel: "M",
       }).modules,
@@ -114,34 +139,58 @@ async function makeAdaptivePDF(
               cell,
             )
             .fill();
-    text("CÓDIGO DEL ESTUDIANTE (8 dígitos)", 22, 60, 5, 124, true);
-    for (const column of layout.identification.columns) {
-      const x = column.options[0].x;
+
+    text(
+      identification.codeLabel.text,
+      identification.codeLabel.x,
+      identification.codeLabel.y,
+      identification.codeLabel.size,
+      identification.codeLabel.width,
+      true,
+    );
+    for (const column of identification.columns) {
       doc
         .strokeColor("#555555")
         .lineWidth(0.35)
-        .rect(x - 5.5, 70, 11, 10)
+        .rect(column.box.x, column.box.y, column.box.width, column.box.height)
         .stroke();
       for (const opt of column.options) circle(opt, opt.option);
     }
-    for (const [label, y] of [
-      ["APELLIDOS", 75],
-      ["NOMBRES", 97],
-    ]) {
-      text(label, 147, y, 5, layout.width - 176, true);
+
+    for (const field of identification.fields) {
+      text(field.label, field.x, field.y, identification.areaLabel.size, field.width, true);
       doc
         .strokeColor("#777777")
-        .moveTo(147, y + 15)
-        .lineTo(layout.width - 23, y + 15)
+        .lineWidth(0.35)
+        .moveTo(field.x, field.lineY)
+        .lineTo(field.x + field.width, field.lineY)
         .stroke();
     }
-    text("ÁREA", 147, 119, 5, layout.width - 176, true);
-    if (layout.identification.areas.length)
-      for (const opt of layout.identification.areas) {
+
+    text(
+      identification.areaLabel.text,
+      identification.areaLabel.x,
+      identification.areaLabel.y,
+      identification.areaLabel.size,
+      identification.areaLabel.width,
+      true,
+    );
+    if (identification.areas.length) {
+      for (const opt of identification.areas) {
         circle(opt);
-        text(opt.option, opt.x + 5, opt.y - 2, 4.5, opt.labelWidth);
+        text(
+          opt.option,
+          opt.x + opt.radius + 2,
+          opt.y - (opt.fontSize || 4.5) * 0.45,
+          opt.fontSize || 4.5,
+          opt.labelWidth,
+        );
       }
-    else text(exam.definition.areas[0].name, 147, 130, 5, layout.width - 176);
+    } else if (identification.singleAreaText) {
+      const sa = identification.singleAreaText;
+      text(sa.text, sa.x, sa.y, sa.size, sa.width);
+    }
+
     for (const h of layout.headings) {
       doc
         .fillColor("#eeeeee")
@@ -150,7 +199,7 @@ async function makeAdaptivePDF(
       doc
         .fillColor("black")
         .font("Helvetica-Bold")
-        .fontSize(5.2)
+        .fontSize(h.fontSize || 5.2)
         .text(h.name, h.x, h.y, {
           width: h.width - 2,
           height: h.height - 6,
@@ -161,26 +210,38 @@ async function makeAdaptivePDF(
           "ABCDE"[i],
           h.answerX + i * h.pitch - 1.5,
           h.y + h.height - 5,
-          3.5,
+          h.optionFontSize || 3.5,
           5,
           false,
           6,
         );
     }
+
     for (const bubble of layout.bubbles) {
-      text(bubble.question, bubble.labelX, bubble.y - 2, 4.5, 11, true, 7);
+      const fSize = bubble.fontSize || 4.5;
+      text(
+        bubble.question,
+        bubble.labelX,
+        bubble.y - fSize * 0.45,
+        fSize,
+        bubble.labelWidth || 11,
+        true,
+        fSize + 2.5,
+      );
       for (const opt of bubble.options) circle(opt);
     }
+
     text(
       "Rellena los círculos. Conserva el QR y los cuatro marcadores. No fotocopiar.",
-      28,
-      layout.height - 16,
-      4.2,
-      layout.width - 56,
+      footer.x,
+      footer.y,
+      footer.size,
+      footer.width,
       false,
       8,
     );
   }
+
   for (let offset = 0; offset < items.length; offset += spec.perSheet) {
     doc.addPage({ size: [spec.sheetWidth, spec.sheetHeight], margin: 0 });
     for (let i = 0; i < spec.perSheet && items[offset + i]; i++) {
@@ -204,9 +265,11 @@ async function makeAdaptivePDF(
         .lineTo(spec.sheetWidth, row * spec.height);
     doc.stroke().restore();
   }
+
   doc.end();
   const bytes = await done;
   registerSheets(items, spec.pages);
   return bytes;
 }
+
 module.exports = { makeAdaptivePDF };

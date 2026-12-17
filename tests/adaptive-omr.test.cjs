@@ -21,7 +21,7 @@ const { normalizeDefinition } = require("../src/services/grading.service");
 const config = require("../src/config");
 const req = { session: { username: "test", role: "admin" } };
 db.prepare("INSERT INTO ciclos(nombre) VALUES(?)").run("ANUAL");
-for (let i = 1; i <= 6; i++)
+for (let i = 1; i <= 8; i++)
   db.prepare(
     "INSERT INTO usuarios(codigo,nombre,apellido,rol,ciclo,uid) VALUES(?,?,?,'estudiante','ANUAL',?)",
   ).run(String(i).padStart(8, "0"), "DEMO", `ALUMNO ${i}`, randomUUID());
@@ -48,13 +48,19 @@ test("automatic layout keeps readable bubbles and exact question ranges for 1–
     assert.equal(p.identification.columns.length, 8);
     for (const b of p.bubbles)
       for (const o of b.options) {
-        assert.equal(o.radius, 3);
+        assert(o.radius >= 3 && o.radius <= 4);
         assert(o.x - o.radius > 16 && o.x + o.radius < p.width - 16);
-        assert(o.y - o.radius > 160 && o.y + o.radius < p.height - 18);
+        assert(o.y - o.radius > 16 && o.y + o.radius < p.height - 18);
+        assert(
+          o.y - o.radius > p.qr.y + p.qr.size ||
+            o.x + o.radius < p.qr.x,
+        );
       }
   }
+  assert(adaptiveLayout(def(30)).perSheet > 6);
   assert.equal(adaptiveLayout(def(50)).perSheet, 6);
   assert(adaptiveLayout(def(120)).perSheet < 6);
+  assert.equal(adaptiveLayout(def(200)).perSheet, 2);
   const many = def(50);
   many.sections = Array.from({ length: 50 }, (_, i) => ({
     name: `Curso ${i + 1}`,
@@ -178,7 +184,8 @@ images[0].resize((794,1123)).save(r['merged']+'.png')
       2,
     ),
   );
-  assert.equal(read.result.rows.length, 9);
+  const expectedTotal = entries.reduce((sum, e) => sum + e.spec.perSheet, 0);
+  assert.equal(read.result.rows.length, expectedTotal);
   assert.equal(new Set(read.result.rows.map((r) => r.examId)).size, 2);
   assert(read.result.pages.every((p) => p.identifiedStudent && p.examTitle));
   const changed = exams.getExam(entries[1].examId);
@@ -210,10 +217,10 @@ images[0].resize((794,1123)).save(r['merged']+'.png')
     { reviewVersion: read.result.reviewVersion },
     req,
   );
-  assert.equal(results.length, 9);
+  assert.equal(results.length, expectedTotal);
   assert.equal(
     db.prepare("SELECT COUNT(*) n FROM respuestas_evaluacion").get().n,
-    9,
+    expectedTotal,
   );
   const duplicate = path.join(dir, "duplicate.pdf");
   fs.copyFileSync(merged, duplicate);
@@ -229,13 +236,14 @@ images[0].resize((794,1123)).save(r['merged']+'.png')
   const { deleteExam } = require("../src/services/exam-delete.service");
   deleteExam(entries[0].examId, "EXAMEN 50", req);
   const retained = imports.batchView(batch.id);
-  assert.equal(retained.result.rows.length, 3);
+  const retainedCount = entries[1].spec.perSheet;
+  assert.equal(retained.result.rows.length, retainedCount);
   assert(retained.result.rows.every((r) => r.examId === entries[1].examId));
   assert.equal(
     db.prepare("SELECT COUNT(*) n FROM respuestas_evaluacion").get().n,
-    3,
+    retainedCount,
   );
-  assert.equal(db.prepare("SELECT COUNT(*) n FROM imported_sheets").get().n, 3);
+  assert.equal(db.prepare("SELECT COUNT(*) n FROM imported_sheets").get().n, retainedCount);
 });
 
 test("existing adaptive cards read across cycles and validate marked areas in rotated JPEGs", async () => {
@@ -370,4 +378,101 @@ a=cv2.warpPerspective(a,m,(w,h),borderValue=(255,255,255)); a=cv2.rotate(a,cv2.R
   } = require("../src/services/exam-answer-key-pdf.service");
   const pdfAfterImport = await makeAnswerKeyPDF(exams.getExam(exam.id));
   assert.equal(pdfAfterImport.subarray(0, 5).toString(), "%PDF-");
+});
+
+test("all new adaptive card sizes (8/sheet 30q, 3/sheet 126q multi-area, 2/sheet 200q) generate and read cleanly", async () => {
+  const presets = require("../src/content/exam-presets.json");
+  const unmsm126 = presets.find((p) => p.presetId === "unmsm-126");
+  const cases = [
+    { name: "30q-8per", def: def(30), expectedPerSheet: 8, areaIndex: null },
+    {
+      name: "126q-3per",
+      def: normalizeDefinition({
+        ...unmsm126.definition,
+        keys: Object.fromEntries(
+          Array.from({ length: 126 }, (_, i) => [i + 1, "A"]),
+        ),
+      }),
+      expectedPerSheet: 3,
+      areaIndex: 2,
+    },
+    { name: "200q-2per", def: def(200), expectedPerSheet: 2, areaIndex: null },
+  ];
+  const entries = [];
+  for (const c of cases) {
+    const saved = exams.saveExam(
+        { titulo: `ADAPT ${c.name}`, allCycles: true, definition: c.def },
+        req,
+      ),
+      exam = exams.readyExam(saved.id, req),
+      spec = adaptiveLayout(exam.definition);
+    assert.equal(spec.perSheet, c.expectedPerSheet, c.name);
+    const pdf = path.join(dir, `${c.name}.pdf`);
+    fs.writeFileSync(
+      pdf,
+      await makePDF(exam, [], {
+        mode: "blank",
+        format: "auto",
+        count: spec.perSheet,
+      }),
+    );
+    entries.push({ examId: exam.id, pdf, spec, areaIndex: c.areaIndex });
+  }
+  const input = path.join(dir, "all-sizes.json"),
+    merged = path.join(dir, "all-sizes.pdf");
+  fs.writeFileSync(input, JSON.stringify({ entries, merged }));
+  const py = spawnSync(
+    config.python,
+    [
+      "-c",
+      `
+import json,sys
+import pypdfium2 as pdfium
+from PIL import ImageDraw
+r=json.load(open(sys.argv[1], encoding='utf-8')); images=[]
+for entry in r['entries']:
+ p=pdfium.PdfDocument(entry['pdf']); page=p[0]; bmp=page.render(scale=300/72); im=bmp.to_pil().convert('RGB'); draw=ImageDraw.Draw(im); spec=entry['spec']; layout=spec['pages'][0]
+ for i in range(spec['perSheet']):
+  dx=(i%spec['cols'])*spec['width']; dy=(i//spec['cols'])*spec['height']
+  options=[column['options'][int(digit)] for column,digit in zip(layout['identification']['columns'],str(i+1).zfill(8))]
+  if entry['areaIndex'] is not None and layout['identification']['areas']:
+   options.append(layout['identification']['areas'][entry['areaIndex']])
+  options += [b['options'][0] for b in layout['bubbles']]
+  for o in options:
+   x=(o['x']+dx)*300/72; y=(o['y']+dy)*300/72; radius=o['radius']*300/72*.92
+   draw.ellipse((x-radius,y-radius,x+radius,y+radius),fill='black')
+ images.append(im); bmp.close(); page.close(); p.close()
+images[0].save(r['merged'],save_all=True,append_images=images[1:],resolution=300)
+`,
+      input,
+    ],
+    { encoding: "utf8" },
+  );
+  assert.equal(py.status, 0, py.stderr);
+  const copy = path.join(dir, "all-sizes-upload.pdf");
+  fs.copyFileSync(merged, copy);
+  const batch = imports.createScan(
+    "",
+    [{ path: copy, originalname: "Tamanos-variados.pdf" }],
+    req,
+  );
+  await imports.processScanQueue();
+  const read = imports.batchView(batch.id);
+  assert.equal(
+    read.status,
+    "ready",
+    JSON.stringify(
+      read.result.pages.map((p) => ({
+        error: p.error,
+        warning: p.warning,
+        code: p.identification?.code,
+        area: p.identification?.area,
+      })),
+      null,
+      2,
+    ),
+  );
+  const expectedTotal = entries.reduce((sum, e) => sum + e.spec.perSheet, 0);
+  assert.equal(read.result.rows.length, expectedTotal);
+  assert(read.result.pages.every((p) => p.identifiedStudent && p.examTitle));
 });
