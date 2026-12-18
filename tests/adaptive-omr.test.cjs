@@ -68,6 +68,25 @@ test("automatic layout keeps readable bubbles and exact question ranges for 1–
   }));
   assert(adaptiveLayout(many).perSheet < 6);
 });
+test("general presets keep the internal GENERAL identity but omit area and course print labels", () => {
+  const presets = require("../src/content/exam-presets.json").filter((p) =>
+    /^general-(15|20|30|50)$/.test(p.presetId),
+  );
+  assert.deepEqual(
+    presets.map((p) => p.definition.totalQuestions).sort((a, b) => a - b),
+    [15, 20, 30, 50],
+  );
+  for (const preset of presets) {
+    const definition = normalizeDefinition(preset.definition, { complete: false });
+    const layout = adaptiveLayout(definition).pages[0];
+    assert.equal(layout.bubbles.length, definition.totalQuestions);
+    assert.equal(layout.identification.defaultArea, "GENERAL");
+    assert.deepEqual(layout.identification.areas, []);
+    assert.equal(layout.identification.areaLabel.text, "");
+    assert.ok(layout.headings.length > 0);
+    assert.ok(layout.headings.every((heading) => heading.labelOnly));
+  }
+});
 test("fixed template preserves academic structure on creation and draft edits while allowing fresh keys", () => {
   const definition = def(50),
     templateId = randomUUID();
@@ -234,7 +253,8 @@ images[0].resize((794,1123)).save(r['merged']+'.png')
   assert.equal(rejected.status, "review");
   assert(rejected.result.pages.every((p) => /ya fue importada/.test(p.error)));
   const { deleteExam } = require("../src/services/exam-delete.service");
-  deleteExam(entries[0].examId, "EXAMEN 50", req);
+  for (const entry of entries.filter((item) => item.examId !== entries[1].examId))
+    deleteExam(entry.examId, `ADAPT ${entry.name}`, req);
   const retained = imports.batchView(batch.id);
   const retainedCount = entries[1].spec.perSheet;
   assert.equal(retained.result.rows.length, retainedCount);
@@ -383,8 +403,20 @@ a=cv2.warpPerspective(a,m,(w,h),borderValue=(255,255,255)); a=cv2.rotate(a,cv2.R
 test("all new adaptive card sizes (8/sheet 30q, 3/sheet 126q multi-area, 2/sheet 200q) generate and read cleanly", async () => {
   const presets = require("../src/content/exam-presets.json");
   const unmsm126 = presets.find((p) => p.presetId === "unmsm-126");
+  const general = (n) => {
+    const preset = presets.find((p) => p.presetId === `general-${n}`);
+    return normalizeDefinition({
+      ...preset.definition,
+      keys: Object.fromEntries(
+        Array.from({ length: n }, (_, i) => [i + 1, "A"]),
+      ),
+    });
+  };
   const cases = [
-    { name: "30q-8per", def: def(30), expectedPerSheet: 8, areaIndex: null },
+    { name: "15q-general", def: general(15), expectedPerSheet: 8, areaIndex: null },
+    { name: "20q-general", def: general(20), expectedPerSheet: 8, areaIndex: null },
+    { name: "30q-general", def: general(30), expectedPerSheet: 8, areaIndex: null },
+    { name: "50q-general", def: general(50), expectedPerSheet: 6, areaIndex: null },
     {
       name: "126q-3per",
       def: normalizeDefinition({
