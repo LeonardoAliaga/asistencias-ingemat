@@ -20,7 +20,11 @@ function sheetLayouts(def, version, sheet) {
   }
   return version === 2
     ? layouts(def.totalQuestions)
-    : bookletLayouts(def, version === 3 ? "quarter-duplex" : "half-single");
+    : bookletLayouts(
+        def,
+        version === 3 ? "quarter-duplex" : "half-single",
+        { legacy: true },
+      );
 }
 const { resolveQR } = require("./omr-pdf.service");
 const {
