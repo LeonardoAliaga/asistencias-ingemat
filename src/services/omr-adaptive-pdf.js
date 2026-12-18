@@ -62,10 +62,10 @@ async function makeAdaptivePDF(
         .fillColor("black")
         .font("Helvetica")
         .fontSize(fSize)
-        .text(label, opt.x - opt.radius - 1, opt.y - fSize * 0.36, {
-          width: (opt.radius + 1) * 2,
+        .text(label, opt.x + opt.radius + 1, opt.y - fSize * 0.4, {
+          width: Math.max(4, fSize + 1),
           height: fSize + 2,
-          align: "center",
+          align: "left",
           lineBreak: false,
         });
     }
