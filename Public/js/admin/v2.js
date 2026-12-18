@@ -1282,6 +1282,7 @@ function reviewPage(index) {
     p = b.result.pages[index];
   const identity = p.identificationOverride || p.identification;
   const areas = p.examAreas || [];
+  const generalExam = areas.length === 1 && areas[0].code === "GENERAL";
   const area = identity?.area || (areas.length === 1 ? areas[0].code : "");
   const issue =
     p.error ||
@@ -1296,12 +1297,12 @@ function reviewPage(index) {
         ? `<p class="v2-notice warning">${esc(issue)}</p>`
         : `<div id="v2-review-student">${scannedStudentNotice(p)}</div>${
             identity
-              ? `<p class="v2-help">Comprueba el código y el área contra la cartilla.</p>${codeColumnPreview(p.identification)}${areaReadingPreview(p.identification)}<div class="v2-form-grid"><label>Código de 8 dígitos<input id="v2-review-code" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" required value="${esc(identity.code)}"></label><label>Área marcada<select id="v2-review-area" required><option value="">Selecciona un área</option>${areas
+              ? `<p class="v2-help">${generalExam ? "Comprueba el código del estudiante contra la cartilla." : "Comprueba el código y el área contra la cartilla."}</p>${codeColumnPreview(p.identification)}${generalExam ? "" : areaReadingPreview(p.identification) + `<label>Área marcada<select id="v2-review-area" required><option value="">Selecciona un área</option>${areas
                   .map(
                     (a) =>
                       `<option value="${esc(a.code)}"${a.code === area ? " selected" : ""}>${esc(a.name ? `${a.code} · ${a.name}` : a.code)}</option>`,
                   )
-                  .join("")}</select></label></div>`
+                  .join("")}</select></label>`}<label>Código de 8 dígitos<input id="v2-review-code" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" required value="${esc(identity.code)}"></label>`
               : ""
           }<div class="v2-question-grid">${Object.entries(p.responses)
             .map(
@@ -1347,7 +1348,7 @@ function reviewPage(index) {
             ? {
                 identification: {
                   code: $("v2-review-code").value,
-                  area: $("v2-review-area").value,
+                  area: generalExam ? "GENERAL" : $("v2-review-area").value,
                 },
               }
             : {}),
