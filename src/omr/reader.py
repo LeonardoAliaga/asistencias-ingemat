@@ -89,11 +89,11 @@ def read_options(mask, options):
     return {'status': state, 'options': marked, 'densities': ratios}
 
 def read_fill_options(gray, options, kernel_ratio, marked_density, review_density, method):
-    """Measure pencil fill against nearby paper, using the sample zone in each layout.
+    """Measure pencil fill using the sample zone stored with the sheet layout.
 
-    Identity bubbles print a digit in their center, so sample="ring" measures
-    an annulus around that glyph. Answer bubbles use the inner disk. The local
-    paper estimate compensates for scan brightness; opening removes isolated dots.
+    New identity cards print digits beside the circles and use the inner disk.
+    Their paper reference is taken from the opposite side of the label. Older
+    layouts keep their original geometry and legacy opening settings.
     """
     firm, soft = {}, {}
     for opt in options:
