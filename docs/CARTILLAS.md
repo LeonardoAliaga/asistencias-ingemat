@@ -77,7 +77,7 @@ Las coordenadas del código, los QR y la geometría de las plantillas no cambian
 
 ## Lectura del área
 
-Los círculos del área usan el mismo análisis por banda interior que los del código. Cuando la letra del área se imprime dentro del círculo, el centro se excluye de la medición; cuando se imprime al costado, la banda sigue midiendo el relleno del alumno. El cambio es del lector: no modifica tamaño, coordenadas ni QR y permite utilizar cartillas ya impresas de cuarto y media hoja.
+La lectura del área se mantiene en el disco interior, no en el anillo del código. La letra impresa dentro del círculo se separa mediante apertura morfológica, mientras que el relleno del alumno se mide con contraste local. En las cartillas compactas esto conserva sensibilidad a marcas que cubren aproximadamente dos tercios del círculo, sin convertir la letra impresa en selección. El cambio es del lector: no modifica tamaño, coordenadas ni QR y permite utilizar cartillas ya impresas de cuarto y media hoja.
 
 Marca una sola área con relleno uniforme. Las letras o dígitos impresos no cuentan como selección. La pantalla de revisión muestra la lectura original del área o Sin marca, Revisar marca tenue o incompleta o Varias marcas. Si no existe una única marca clara, el área queda pendiente de cotejo; no se deduce del código ni se elige por la opción más oscura. Un examen con un único perfil sigue asignándolo sin pedir una marca.
 
