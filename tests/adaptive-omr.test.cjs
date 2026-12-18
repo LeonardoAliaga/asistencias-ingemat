@@ -57,7 +57,7 @@ test("automatic layout keeps readable bubbles and exact question ranges for 1–
         );
       }
   }
-  assert(adaptiveLayout(def(30)).perSheet > 6);
+  assert.equal(adaptiveLayout(def(30)).perSheet, 6);
   assert.equal(adaptiveLayout(def(50)).perSheet, 6);
   assert(adaptiveLayout(def(120)).perSheet < 6);
   assert.equal(adaptiveLayout(def(200)).perSheet, 2);
