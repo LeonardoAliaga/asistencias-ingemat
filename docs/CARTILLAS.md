@@ -2,7 +2,7 @@
 
 La sección se llama **Exámenes**. El modo **Automático** genera solo las preguntas del cuadernillo (1–200), con bloques por curso. Elige entre seis, cuatro, tres, dos o una cartilla por A4 a una cara según el espacio real. Mantiene círculos de 3 puntos de radio y las ocho columnas del código. Para 50 preguntas en un curso caben seis cartillas por A4; encabezados largos o más cursos pueden necesitar otra distribución. La pantalla muestra el tamaño en milímetros, cantidad por hoja y hojas requeridas. **Previsualizar cartillas** permite ver y descargar el mismo PDF antes de imprimir.
 
-El sistema guarda la geometría de las cartillas nuevas de los formatos Automático, Cuarto y Media. El QR firmado resuelve examen, diseño, versión del cuadernillo y cara. La lectura primero identifica y valida el QR, luego usa el diseño guardado para ubicar las marcas. Los diseños anteriores también se pueden leer: las versiones antiguas conservan su método de lectura y las cartillas nuevas identifican el código con dígitos impresos fuera de las burbujas.
+El sistema guarda la geometría de las cartillas nuevas de los formatos Automático, Cuarto y Media. El QR firmado resuelve examen, diseño, versión del cuadernillo y cara. La lectura primero identifica y valida el QR, luego usa el diseño guardado para ubicar las marcas. Los diseños anteriores también se pueden leer: las versiones antiguas conservan su método de lectura y las cartillas nuevas identifican el código con dígitos impresos dentro de las burbujas.
 
 Puedes generar las cartillas desde un borrador, con las claves pendientes. La impresión fija la estructura del examen. Completa las claves y valida el simulacro antes de importar respuestas.
 
@@ -14,7 +14,7 @@ Los apartados siguientes describen los formatos anteriores, que permanecen dispo
 
 ## Cartillas horizontales con identificación
 
-Las cartillas nuevas incluyen el logo extraído del primer PDF de ejemplo de la academia, campos manuscritos para apellidos, nombres y área y ocho casillas para escribir el código. Debajo hay ocho columnas de diez círculos numerados del 0 al 9. El código debe existir como una cadena de exactamente ocho dígitos en el padrón; no se eliminan ceros iniciales ni se rellenan códigos cortos automáticamente.
+Las cartillas nuevas incluyen el logo extraído del primer PDF de ejemplo de la academia, campos manuscritos para apellidos, nombres y área y ocho casillas para escribir el código. Debajo hay ocho columnas de diez círculos numerados del 0 al 9, con el dígito centrado y en gris tenue dentro de cada círculo. El código debe existir como una cadena de exactamente ocho dígitos en el padrón; no se eliminan ceros iniciales ni se rellenan códigos cortos automáticamente.
 
 | Formato | Cartillas por hoja | Hoja física | Caras | Impresión |
 |---|---:|---|---:|---|
@@ -69,7 +69,7 @@ Los nombres se consultan al abrir el lote, sin alterar sus lecturas originales n
 
 ## Lectura del código y revisión por columna
 
-El código de ocho dígitos se reconoce por separado de las respuestas. Las etiquetas 0–9 se imprimen junto a cada burbuja, fuera de su zona de lectura. El lector mide el disco interior del círculo, lejos del borde impreso, y calcula el contraste del papel usando el lado opuesto a la etiqueta. Así no confunde los números impresos con una marca y puede filtrar puntos aislados. La densidad se compara con el papel cercano en escala de grises y una apertura pequeña elimina puntos aislados sin borrar los trazos de lápiz. Así, el dígito impreso o un punto en el centro no deberían interpretarse como una selección.
+El código de ocho dígitos se reconoce por separado de las respuestas. Las etiquetas 0–9 se imprimen centradas dentro de cada burbuja en gris tenue, conservando la posición y el tamaño de la matriz original. El lector mide un anillo interior que evita el centro del número y el borde del círculo; calcula el contraste del papel en una zona lateral limpia. La apertura morfológica reduce los trazos finos de impresión sin descartar el relleno más amplio del lápiz. La densidad se compara con el papel cercano en escala de grises y una apertura pequeña elimina puntos aislados sin borrar los trazos de lápiz. Así, el dígito impreso o un punto en el centro no deberían interpretarse como una selección.
 
 Se exige una única marca clara en cada una de las ocho columnas. La banda marcada debe tener suficiente cobertura; una señal tenue o parcial queda como incidencia para revisión y nunca se adivina el dígito más oscuro. Se conservan ceros iniciales, lecturas originales y densidades. En Revisar se muestran ocho casillas con el dígito leído o `?`, con el estado Sin marca, Revisar o Varias marcas. Coteja las dudas con la cartilla antes de confirmar.
 
@@ -77,7 +77,7 @@ Las coordenadas del código, los QR y la geometría de las plantillas no cambian
 
 ## Lectura del área
 
-La lectura del área se mantiene en el disco interior, no en el anillo del código. La letra impresa dentro del círculo se separa mediante apertura morfológica, mientras que el relleno del alumno se mide con contraste local. En las cartillas compactas esto conserva sensibilidad a marcas que cubren aproximadamente dos tercios del círculo, sin convertir la letra impresa en selección. El cambio es del lector: no modifica tamaño, coordenadas ni QR y permite utilizar cartillas ya impresas de cuarto y media hoja.
+La lectura del área se mantiene en el disco interior, no en el anillo del código. El número de identidad se evalúa en un anillo interior para separar la impresión centrada del relleno del alumno. En las cartillas compactas esto conserva sensibilidad a marcas que cubren aproximadamente dos tercios del círculo, sin convertir la letra impresa en selección. El cambio es del lector: no modifica tamaño, coordenadas ni QR y permite utilizar cartillas ya impresas de cuarto y media hoja.
 
 Marca una sola área con relleno uniforme. Las letras o dígitos impresos no cuentan como selección. La pantalla de revisión muestra la lectura original del área o Sin marca, Revisar marca tenue o incompleta o Varias marcas. Si no existe una única marca clara, el área queda pendiente de cotejo; no se deduce del código ni se elige por la opción más oscura. Un examen con un único perfil sigue asignándolo sin pedir una marca.
 
