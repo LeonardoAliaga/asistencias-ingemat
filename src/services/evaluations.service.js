@@ -253,7 +253,9 @@ function saveGrade(
   const result = grade(
     exam.definition,
     body.respuestas,
-    body.area || assignedArea(user.area),
+    exam.definition.areas.length === 1
+      ? exam.definition.areas[0].code
+      : body.area || assignedArea(user.area),
     body.form || "A",
   );
   result.revision = exam.revision;
