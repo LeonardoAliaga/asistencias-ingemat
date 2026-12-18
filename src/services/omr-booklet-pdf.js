@@ -129,8 +129,8 @@ async function makeBookletPDF(
         doc
           .fillColor("black")
           .font("Helvetica")
-          .fontSize(opt.radius >= 4 ? 4 : 3.3)
-          .text(label, opt.x - 4, opt.y - 1.8, {
+          .fontSize(opt.sample === "ring" ? 2.4 : 4)
+          .text(label, opt.x - 4, opt.y - (opt.sample === "ring" ? 0.9 : 1.8), {
             width: 8,
             align: "center",
             baseline: "alphabetic",
