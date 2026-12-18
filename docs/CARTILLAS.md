@@ -69,7 +69,7 @@ Los nombres se consultan al abrir el lote, sin alterar sus lecturas originales n
 
 ## Lectura del código y revisión por columna
 
-El código de ocho dígitos se reconoce por separado de las respuestas. En sus diez opciones, el número se imprime dentro del círculo; por eso el lector mide una banda amplia dentro del contorno (aproximadamente del 52% al 86% del radio) y deja fuera el centro del dígito. La densidad se compara con el papel cercano en escala de grises y una apertura pequeña elimina puntos aislados sin borrar los trazos de lápiz. Así, el dígito impreso o un punto en el centro no deberían interpretarse como una selección.
+El código de ocho dígitos se reconoce por separado de las respuestas. Las etiquetas 0–9 se imprimen junto a cada burbuja, fuera de su zona de lectura. El lector mide una banda amplia dentro del contorno (aproximadamente del 52% al 86% del radio), sin texto impreso dentro del círculo. La densidad se compara con el papel cercano en escala de grises y una apertura pequeña elimina puntos aislados sin borrar los trazos de lápiz. Así, el dígito impreso o un punto en el centro no deberían interpretarse como una selección.
 
 Se exige una única marca clara en cada una de las ocho columnas. La banda marcada debe tener suficiente cobertura; una señal tenue o parcial queda como incidencia para revisión y nunca se adivina el dígito más oscuro. Se conservan ceros iniciales, lecturas originales y densidades. En Revisar se muestran ocho casillas con el dígito leído o `?`, con el estado Sin marca, Revisar o Varias marcas. Coteja las dudas con la cartilla antes de confirmar.
 
