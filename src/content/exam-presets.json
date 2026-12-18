@@ -7,7 +7,10 @@
     "isDefault": true,
     "source": {
       "description": "Distribución transcrita de los dos PDF proporcionados por la academia; no es una certificación de reglamento vigente.",
-      "files": ["SIMU-REPASO-PARTE 1(1).pdf", "SIMU-REPASO-PARTE 2(1).pdf"]
+      "files": [
+        "SIMU-REPASO-PARTE 1(1).pdf",
+        "SIMU-REPASO-PARTE 2(1).pdf"
+      ]
     },
     "definition": {
       "totalQuestions": 120,
@@ -1090,6 +1093,388 @@
             },
             "E": {
               "questions": "117-120",
+              "selection": "fixed"
+            }
+          }
+        }
+      ],
+      "keys": {},
+      "forms": {}
+    }
+  },
+  {
+    "id": "builtin:general-15",
+    "presetId": "general-15",
+    "name": "General · 15 preguntas",
+    "builtIn": true,
+    "isDefault": false,
+    "definition": {
+      "totalQuestions": 15,
+      "scoring": {
+        "correct": 20,
+        "wrong": 1.125,
+        "blank": 0
+      },
+      "areas": [
+        {
+          "code": "GENERAL",
+          "name": "General",
+          "requiredQuestions": 15
+        }
+      ],
+      "sections": [
+        {
+          "name": "General",
+          "questions": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15
+          ],
+          "rules": {
+            "GENERAL": {
+              "questions": [
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7,
+                8,
+                9,
+                10,
+                11,
+                12,
+                13,
+                14,
+                15
+              ],
+              "selection": "fixed"
+            }
+          }
+        }
+      ],
+      "keys": {},
+      "forms": {}
+    }
+  },
+  {
+    "id": "builtin:general-20",
+    "presetId": "general-20",
+    "name": "General · 20 preguntas",
+    "builtIn": true,
+    "isDefault": false,
+    "definition": {
+      "totalQuestions": 20,
+      "scoring": {
+        "correct": 20,
+        "wrong": 1.125,
+        "blank": 0
+      },
+      "areas": [
+        {
+          "code": "GENERAL",
+          "name": "General",
+          "requiredQuestions": 20
+        }
+      ],
+      "sections": [
+        {
+          "name": "General",
+          "questions": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20
+          ],
+          "rules": {
+            "GENERAL": {
+              "questions": [
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7,
+                8,
+                9,
+                10,
+                11,
+                12,
+                13,
+                14,
+                15,
+                16,
+                17,
+                18,
+                19,
+                20
+              ],
+              "selection": "fixed"
+            }
+          }
+        }
+      ],
+      "keys": {},
+      "forms": {}
+    }
+  },
+  {
+    "id": "builtin:general-30",
+    "presetId": "general-30",
+    "name": "General · 30 preguntas",
+    "builtIn": true,
+    "isDefault": false,
+    "definition": {
+      "totalQuestions": 30,
+      "scoring": {
+        "correct": 20,
+        "wrong": 1.125,
+        "blank": 0
+      },
+      "areas": [
+        {
+          "code": "GENERAL",
+          "name": "General",
+          "requiredQuestions": 30
+        }
+      ],
+      "sections": [
+        {
+          "name": "General",
+          "questions": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30
+          ],
+          "rules": {
+            "GENERAL": {
+              "questions": [
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7,
+                8,
+                9,
+                10,
+                11,
+                12,
+                13,
+                14,
+                15,
+                16,
+                17,
+                18,
+                19,
+                20,
+                21,
+                22,
+                23,
+                24,
+                25,
+                26,
+                27,
+                28,
+                29,
+                30
+              ],
+              "selection": "fixed"
+            }
+          }
+        }
+      ],
+      "keys": {},
+      "forms": {}
+    }
+  },
+  {
+    "id": "builtin:general-50",
+    "presetId": "general-50",
+    "name": "General · 50 preguntas",
+    "builtIn": true,
+    "isDefault": false,
+    "definition": {
+      "totalQuestions": 50,
+      "scoring": {
+        "correct": 20,
+        "wrong": 1.125,
+        "blank": 0
+      },
+      "areas": [
+        {
+          "code": "GENERAL",
+          "name": "General",
+          "requiredQuestions": 50
+        }
+      ],
+      "sections": [
+        {
+          "name": "General",
+          "questions": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31,
+            32,
+            33,
+            34,
+            35,
+            36,
+            37,
+            38,
+            39,
+            40,
+            41,
+            42,
+            43,
+            44,
+            45,
+            46,
+            47,
+            48,
+            49,
+            50
+          ],
+          "rules": {
+            "GENERAL": {
+              "questions": [
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7,
+                8,
+                9,
+                10,
+                11,
+                12,
+                13,
+                14,
+                15,
+                16,
+                17,
+                18,
+                19,
+                20,
+                21,
+                22,
+                23,
+                24,
+                25,
+                26,
+                27,
+                28,
+                29,
+                30,
+                31,
+                32,
+                33,
+                34,
+                35,
+                36,
+                37,
+                38,
+                39,
+                40,
+                41,
+                42,
+                43,
+                44,
+                45,
+                46,
+                47,
+                48,
+                49,
+                50
+              ],
               "selection": "fixed"
             }
           }
