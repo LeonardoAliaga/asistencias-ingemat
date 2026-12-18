@@ -80,7 +80,6 @@ function bookletLayouts(definition, format = "quarter-duplex") {
             x: (half ? 33 : 113) + i * (half ? 28 : 21),
             y: half ? 197 : 148,
             radius: 3.7,
-            sample: "ring",
           })),
     defaultArea:
       definition.areas.length === 1 ? definition.areas[0].code : null,
