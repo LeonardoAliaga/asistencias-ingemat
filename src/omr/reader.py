@@ -105,7 +105,9 @@ def read_fill_options(gray, options, kernel_ratio, marked_density, review_densit
             raise ValueError('Hay círculos fuera del área de lectura.')
         yy, xx = np.ogrid[-pad:pad+1, -pad:pad+1]
         distance = xx*xx + yy*yy
-        ring_sample = opt.get('sample') == 'ring-v2'
+        sample_mode = opt.get('sample')
+        ring_sample = sample_mode == 'ring-v2'
+        disk_sample = sample_mode == 'disk-v2'
         sample = (
             (distance >= (radius * .52)**2) &
             (distance <= (radius * .86)**2)
@@ -113,11 +115,15 @@ def read_fill_options(gray, options, kernel_ratio, marked_density, review_densit
             else distance <= (radius * .80)**2
         )
         paper = (distance >= (radius * 1.10)**2) & (distance <= (radius * 1.35)**2)
+        # New code labels sit to the right of each bubble. Use the opposite side
+        # as the local paper reference so printed digits do not darken the sample.
+        if ring_sample or disk_sample:
+            paper &= xx < 0
         background = float(np.percentile(roi[paper], 90))
         deficit = background - roi.astype(np.float32)
-        # Keep the ring-sensitive opening small: the digit is excluded by the mask,
-        # while a large kernel would erase pencil strokes near the edge of the fill.
-        local_kernel_ratio = .10 if ring_sample else kernel_ratio
+        # The new layout has no glyph inside the bubble, so use the inner disk.
+        # A small opening filters specks but keeps pencil strokes.
+        local_kernel_ratio = .12 if disk_sample else .10 if ring_sample else kernel_ratio
         kernel_radius = max(1, round(radius * local_kernel_ratio))
         kernel = cv2.getStructuringElement(
             cv2.MORPH_ELLIPSE, (2*kernel_radius+1, 2*kernel_radius+1)
