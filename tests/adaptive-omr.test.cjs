@@ -253,8 +253,10 @@ images[0].resize((794,1123)).save(r['merged']+'.png')
   assert.equal(rejected.status, "review");
   assert(rejected.result.pages.every((p) => /ya fue importada/.test(p.error)));
   const { deleteExam } = require("../src/services/exam-delete.service");
-  for (const entry of entries.filter((item) => item.examId !== entries[1].examId))
-    deleteExam(entry.examId, `ADAPT ${entry.name}`, req);
+  for (const entry of entries.filter((item) => item.examId !== entries[1].examId)) {
+    const examToDelete = exams.getExam(entry.examId);
+    deleteExam(entry.examId, examToDelete.titulo, req);
+  }
   const retained = imports.batchView(batch.id);
   const retainedCount = entries[1].spec.perSheet;
   assert.equal(retained.result.rows.length, retainedCount);
