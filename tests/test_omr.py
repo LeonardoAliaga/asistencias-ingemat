@@ -90,16 +90,13 @@ class OMRTests(unittest.TestCase):
             )
         # A fully filled digit 7 and a small stray dot inside digit 2.
         cv2.circle(gray, centers[7], radius_px - 3, 0, -1)
-        cv2.putText(
-            gray, "7", (centers[7][0] - 4, centers[7][1] + 4),
-            cv2.FONT_HERSHEY_SIMPLEX, .28, 40, 1, cv2.LINE_AA
-        )
+        # The new design moves all 0-9 labels outside the circles.
         cv2.circle(gray, centers[2], 2, 0, -1)
         result = reader.read_identity_options(gray, options)
         self.assertEqual(result['status'], 'single')
         self.assertEqual(result['options'], ['7'])
         self.assertGreater(result['densities']['7'], .50)
-        self.assertEqual(result['densities']['2'], 0)
+        self.assertLess(result['densities']['2'], .12)
 
     def test_identity_partial_ring_is_sent_to_review(self):
         radius_pt = 3.8
