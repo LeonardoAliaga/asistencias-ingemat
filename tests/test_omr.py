@@ -67,7 +67,7 @@ class OMRTests(unittest.TestCase):
         center=(round(opt['x']*reader.SCALE),round(opt['y']*reader.SCALE))
         cv2.circle(image,center,round(opt['radius']*reader.SCALE*.5),(0,0,0),-1)
         self.assertEqual(self.read(image)['responses']['1']['status'],'uncertain')
-    def test_identity_ring_ignores_printed_digits_and_center_dots(self):
+    def test_identity_ring_v2_ignores_printed_digits_and_center_dots(self):
         radius_pt = 3.8
         radius_px = round(radius_pt * reader.SCALE)
         gray = np.full((470, 140), 255, dtype=np.uint8)
@@ -81,7 +81,7 @@ class OMRTests(unittest.TestCase):
                 'x': center[0] / reader.SCALE,
                 'y': center[1] / reader.SCALE,
                 'radius': radius_pt,
-                'sample': 'ring',
+                'sample': 'ring-v2',
             })
             cv2.circle(gray, center, radius_px, 80, 1)
             cv2.putText(
