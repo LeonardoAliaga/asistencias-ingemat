@@ -19,7 +19,7 @@ const FORMATS = {
     sides: 1,
   },
 };
-function bookletLayouts(definition, format = "quarter-duplex") {
+function bookletLayouts(definition, format = "quarter-duplex", { legacy = false } = {}) {
   if (!Object.hasOwn(FORMATS, format))
     throw new AppError("Formato de cartilla desconocido.");
   if (definition.totalQuestions > 126)
@@ -35,6 +35,7 @@ function bookletLayouts(definition, format = "quarter-duplex") {
       "Los formatos compactos admiten hasta cinco áreas de una letra o dígito. Selecciona Automático.",
     );
   const spec = FORMATS[format],
+    version = legacy ? (format === "quarter-duplex" ? 3 : 4) : spec.version,
     half = format === "half-single",
     // Leave the printed positions of the original 120-question layouts intact.
     startY = !half && definition.totalQuestions > 120 ? 76 : 80,
@@ -46,7 +47,7 @@ function bookletLayouts(definition, format = "quarter-duplex") {
     definition.sections.length === 1 &&
     definition.sections[0].name === "General";
   const pages = Array.from({ length: spec.sides }, (_, i) => ({
-    version: spec.version,
+    version,
     page: i + 1,
     width: W,
     height: H,
@@ -69,7 +70,7 @@ function bookletLayouts(definition, format = "quarter-duplex") {
         x: (half ? 39 : 48) + column * (half ? 18.5 : 20.5),
         y: (half ? 244 : 190) + digit * (half ? 11.2 : 8.2),
         radius: half ? 4.1 : 3.4,
-        sample: "ring-v2",
+        sample: legacy ? "ring" : "ring-v2",
       })),
     })),
     areas:
@@ -80,6 +81,7 @@ function bookletLayouts(definition, format = "quarter-duplex") {
             x: (half ? 33 : 113) + i * (half ? 28 : 21),
             y: half ? 197 : 148,
             radius: 3.7,
+            ...(legacy ? { sample: "ring" } : {}),
           })),
     defaultArea:
       definition.areas.length === 1 ? definition.areas[0].code : null,
