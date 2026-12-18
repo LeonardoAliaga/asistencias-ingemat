@@ -119,7 +119,7 @@ async function makeAdaptivePDF(
       header.control.width,
     );
 
-    const matrix = QRCode.create(qrPayload(item.id, 1, 5), {
+    const matrix = QRCode.create(qrPayload(item.id, 1, layout.version), {
         errorCorrectionLevel: "M",
       }).modules,
       cell = layout.qr.size / (matrix.size + 8);
