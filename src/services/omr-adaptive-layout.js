@@ -156,7 +156,7 @@ function buildCodeColumns(baseX, codeY, tier) {
       y: digitStartY + digit * tier.codeDy,
       radius: tier.codeRadius,
       fontSize: tier.codeFontSize,
-      sample: "ring-v2",
+      sample: "disk-v2",
     })),
   }));
   return {
