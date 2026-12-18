@@ -1415,7 +1415,7 @@ test("draft cartillas can be generated without keys and survive validation", asy
   assert.equal(ready.status, 200, JSON.stringify(ready.data));
   assert.equal(ready.data.revision, sheet.revision);
   const { qrPayload, resolveQR } = require("../src/services/omr-pdf.service");
-  assert.equal(resolveQR(qrPayload(sheet.id, 1, 5)).evaluation_id, created.data.id);
+  assert.equal(resolveQR(qrPayload(sheet.id, 1, 6)).evaluation_id, created.data.id);
 });
 
 test("validated exams download branded answer keys with a separate page per form", async () => {
