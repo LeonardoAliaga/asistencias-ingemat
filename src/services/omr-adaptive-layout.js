@@ -32,7 +32,7 @@ const TIERS = [
     codeRadius: 3.8,
     codeDx: 18.0,
     codeDy: 10.5,
-    codeFontSize: 3.5,
+    codeFontSize: 2.6,
     areaFontSize: 5.2,
   },
   {
@@ -48,7 +48,7 @@ const TIERS = [
     codeRadius: 3.5,
     codeDx: 16.5,
     codeDy: 9.2,
-    codeFontSize: 3.3,
+    codeFontSize: 2.4,
     areaFontSize: 4.9,
   },
   {
@@ -64,7 +64,7 @@ const TIERS = [
     codeRadius: 3.2,
     codeDx: 15.2,
     codeDy: 8.3,
-    codeFontSize: 3.1,
+    codeFontSize: 2.2,
     areaFontSize: 4.7,
   },
   {
@@ -80,7 +80,7 @@ const TIERS = [
     codeRadius: 3.0,
     codeDx: 14.5,
     codeDy: 7.8,
-    codeFontSize: 2.9,
+    codeFontSize: 2.0,
     areaFontSize: 4.5,
   },
 ];
