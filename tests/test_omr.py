@@ -67,7 +67,7 @@ class OMRTests(unittest.TestCase):
         center=(round(opt['x']*reader.SCALE),round(opt['y']*reader.SCALE))
         cv2.circle(image,center,round(opt['radius']*reader.SCALE*.5),(0,0,0),-1)
         self.assertEqual(self.read(image)['responses']['1']['status'],'uncertain')
-    def test_identity_ring_v2_ignores_printed_digits_and_center_dots(self):
+    def test_identity_disk_v2_ignores_side_labels_and_center_dots(self):
         radius_pt = 3.8
         radius_px = round(radius_pt * reader.SCALE)
         gray = np.full((470, 140), 255, dtype=np.uint8)
@@ -81,12 +81,12 @@ class OMRTests(unittest.TestCase):
                 'x': center[0] / reader.SCALE,
                 'y': center[1] / reader.SCALE,
                 'radius': radius_pt,
-                'sample': 'ring-v2',
+                'sample': 'disk-v2',
             })
             cv2.circle(gray, center, radius_px, 80, 1)
             cv2.putText(
-                gray, str(digit), (center[0] - 4, center[1] + 4),
-                cv2.FONT_HERSHEY_SIMPLEX, .28, 40, 1, cv2.LINE_AA
+                gray, str(digit), (center[0] + radius_px + 4, center[1] + 3),
+                cv2.FONT_HERSHEY_SIMPLEX, .20, 40, 1, cv2.LINE_AA
             )
         # A fully filled digit 7 and a small stray dot inside digit 2.
         cv2.circle(gray, centers[7], radius_px - 3, 0, -1)
