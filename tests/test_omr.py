@@ -67,6 +67,56 @@ class OMRTests(unittest.TestCase):
         center=(round(opt['x']*reader.SCALE),round(opt['y']*reader.SCALE))
         cv2.circle(image,center,round(opt['radius']*reader.SCALE*.5),(0,0,0),-1)
         self.assertEqual(self.read(image)['responses']['1']['status'],'uncertain')
+    def test_identity_ring_ignores_printed_digits_and_center_dots(self):
+        radius_pt = 3.8
+        radius_px = round(radius_pt * reader.SCALE)
+        gray = np.full((470, 140), 255, dtype=np.uint8)
+        options = []
+        centers = []
+        for digit in range(10):
+            center = (70, 26 + digit * round(10.5 * reader.SCALE))
+            centers.append(center)
+            options.append({
+                'option': str(digit),
+                'x': center[0] / reader.SCALE,
+                'y': center[1] / reader.SCALE,
+                'radius': radius_pt,
+                'sample': 'ring',
+            })
+            cv2.circle(gray, center, radius_px, 80, 1)
+            cv2.putText(
+                gray, str(digit), (center[0] - 4, center[1] + 4),
+                cv2.FONT_HERSHEY_SIMPLEX, .28, 40, 1, cv2.LINE_AA
+            )
+        # A fully filled digit 7 and a small stray dot inside digit 2.
+        cv2.circle(gray, centers[7], radius_px - 3, 0, -1)
+        cv2.putText(
+            gray, "7", (centers[7][0] - 4, centers[7][1] + 4),
+            cv2.FONT_HERSHEY_SIMPLEX, .28, 40, 1, cv2.LINE_AA
+        )
+        cv2.circle(gray, centers[2], 2, 0, -1)
+        result = reader.read_identity_options(gray, options)
+        self.assertEqual(result['status'], 'single')
+        self.assertEqual(result['options'], ['7'])
+        self.assertGreater(result['densities']['7'], .50)
+        self.assertEqual(result['densities']['2'], 0)
+
+    def test_identity_partial_ring_is_sent_to_review(self):
+        radius_pt = 3.8
+        radius_px = round(radius_pt * reader.SCALE)
+        gray = np.full((150, 140), 255, dtype=np.uint8)
+        center = (70, 70)
+        option = {
+            'option': '4', 'x': center[0] / reader.SCALE,
+            'y': center[1] / reader.SCALE, 'radius': radius_pt, 'sample': 'ring'
+        }
+        cv2.circle(gray, center, radius_px, 80, 1)
+        cv2.ellipse(
+            gray, center, (radius_px - 3, radius_px - 3), 0, 20, 170, 0, 3
+        )
+        result = reader.read_identity_options(gray, [option])
+        self.assertEqual(result['status'], 'uncertain')
+
     def test_missing_marker_is_rejected(self):
         image=sheet(self.layouts[0]);image[40:210,40:210]=255
         with self.assertRaises(ValueError):self.read(image)
