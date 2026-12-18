@@ -240,17 +240,25 @@ async function loadTemplates() {
 }
 
 function matchingBuiltIn(definition) {
+  const isGeneralPreset =
+    definition.areas?.length === 1 &&
+    definition.areas[0].code === "GENERAL" &&
+    definition.sections?.length === 1 &&
+    definition.sections[0].name === "General";
   const attitude = definition.sections?.[0]?.scoring;
   if (
-    Number(attitude?.wrong ?? definition.scoring?.wrong ?? 1.125) !== 0 ||
-    Number(attitude?.blank ?? definition.scoring?.blank ?? 0) !== 0
+    !isGeneralPreset &&
+    (Number(attitude?.wrong ?? definition.scoring?.wrong ?? 1.125) !== 0 ||
+      Number(attitude?.blank ?? definition.scoring?.blank ?? 0) !== 0)
   )
     return false;
   const outline = (d) => ({
     total: d.totalQuestions,
+    scoring: d.scoring,
     areas: d.areas.map((a) => [a.code, a.name, a.requiredQuestions]),
     sections: d.sections.map((c) => ({
       name: c.name,
+      scoring: c.scoring,
       questions: Array.isArray(c.questions) ? c.questions : expand(c.questions),
       rules: d.areas.map((a) => {
         const r = c.rules[a.code],
@@ -277,6 +285,7 @@ function matchingBuiltIn(definition) {
     return false;
   }
 }
+
 function wizardSteps() {
   return state.fixedPreset ? [0, 2, 3] : [0, 1, 2, 3];
 }
@@ -295,12 +304,24 @@ function syncWizardMode() {
   const fixedTemplate = state.templates.find(
     (t) => t.id === state.fixedTemplateId,
   );
+  const selectedBuiltIn = state.templates.find(
+    (t) => t.builtIn && t.presetId === state.currentPreset,
+  );
+  const isGeneralBuiltIn =
+    selectedBuiltIn?.definition?.areas?.length === 1 &&
+    selectedBuiltIn.definition.areas[0].code === "GENERAL" &&
+    selectedBuiltIn.definition.sections?.length === 1 &&
+    selectedBuiltIn.definition.sections[0].name === "General";
   $("v2-fixed-preset").querySelector("strong").textContent = fixedTemplate
     ? `${fixedTemplate.name}: áreas y cursos fijos`
-    : "Simulacro tipo UNMSM: configuración establecida";
+    : isGeneralBuiltIn
+      ? `${selectedBuiltIn.name}: sin áreas ni cursos`
+      : "Simulacro tipo UNMSM: configuración establecida";
   $("v2-preset-source").textContent = fixedTemplate
     ? "Esta plantilla conserva la cantidad de preguntas, cursos, áreas, puntajes y versiones. Continuar te lleva directamente a Claves. Las respuestas se completan para cada examen."
-    : "120 preguntas, 19 cursos y áreas A–E establecidos; 100 evaluables por área. Continuar te lleva a Claves. Las actitudinales solo suman por acierto.";
+    : isGeneralBuiltIn
+      ? `Plantilla general de ${selectedBuiltIn.definition.totalQuestions} preguntas. No hay que configurar áreas ni cursos; continúa directamente a Claves y completa las respuestas.`
+      : "120 preguntas, 19 cursos y áreas A–E establecidos; 100 evaluables por área. Continuar te lleva a Claves. Las actitudinales solo suman por acierto.";
   $("v2-template-fixed").checked = !!state.fixedPreset;
   for (const name of ["correct", "wrong", "blank"])
     $("v2-exam-editor").elements[name].readOnly = !!fixedTemplate;
@@ -308,10 +329,13 @@ function syncWizardMode() {
   $("wizard-scoring-help").textContent = state.fixedPreset
     ? fixedTemplate
       ? "Puntajes conservados de la plantilla fija."
-      : "Valores generales. Las actitudinales mantienen 0 por error o blanco."
+      : isGeneralBuiltIn
+        ? "Plantilla general: 20 puntos por correcta, 1.125 de descuento por incorrecta y 0 por blanco."
+        : "Valores generales. Las actitudinales mantienen 0 por error o blanco."
     : "Valores generales del examen; puedes ajustar cada curso en Cursos y áreas.";
   $("v2-exam-editor").elements.total.readOnly = !!state.fixedPreset;
 }
+
 function moveWizard(direction) {
   const steps = wizardSteps(),
     index = steps.indexOf(wizardStep);
@@ -892,8 +916,8 @@ function preset(value) {
       ? selectedTemplate.id
       : null;
     state.fixedPreset = !!state.fixedTemplateId || selectedTemplate.builtIn;
-    syncWizardMode();
     state.currentPreset = value;
+    syncWizardMode();
     $("v2-preset").value = value;
     $("v2-preset-source").hidden = !state.fixedPreset;
     return;
