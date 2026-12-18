@@ -89,12 +89,11 @@ def read_options(mask, options):
     return {'status': state, 'options': marked, 'densities': ratios}
 
 def read_fill_options(gray, options, kernel_ratio, marked_density, review_density, method):
-    """Measure interior fill using local paper contrast and configurable opening.
+    """Measure pencil fill against nearby paper, using the sample zone in each layout.
 
-    The old narrow annulus missed centered pencil marks. A local paper estimate
-    retains grayscale pencil strokes; opening removes the thin printed numeral
-    and outline before measuring the inner disk. A softer channel only raises a
-    review flag, never chooses an identity. Coordinates and printed sheets stay valid.
+    Identity bubbles print a digit in their center, so sample="ring" measures
+    an annulus around that glyph. Answer bubbles use the inner disk. The local
+    paper estimate compensates for scan brightness; opening removes isolated dots.
     """
     firm, soft = {}, {}
     for opt in options:
@@ -106,25 +105,33 @@ def read_fill_options(gray, options, kernel_ratio, marked_density, review_densit
             raise ValueError('Hay círculos fuera del área de lectura.')
         yy, xx = np.ogrid[-pad:pad+1, -pad:pad+1]
         distance = xx*xx + yy*yy
-        interior = distance <= (radius * .80)**2
+        ring_sample = opt.get('sample') == 'ring'
+        sample = (
+            (distance >= (radius * .52)**2) &
+            (distance <= (radius * .86)**2)
+            if ring_sample
+            else distance <= (radius * .80)**2
+        )
         paper = (distance >= (radius * 1.10)**2) & (distance <= (radius * 1.35)**2)
         background = float(np.percentile(roi[paper], 90))
         deficit = background - roi.astype(np.float32)
-        # Larger kernels remove the identity glyphs; smaller kernels preserve
-        # partial answer strokes while removing isolated printing/scanning noise.
-        kernel_radius = max(1, round(radius * kernel_ratio))
-        kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2*kernel_radius+1, 2*kernel_radius+1))
+        # Keep the ring-sensitive opening small: the digit is excluded by the mask,
+        # while a large kernel would erase pencil strokes near the edge of the fill.
+        local_kernel_ratio = .10 if ring_sample else kernel_ratio
+        kernel_radius = max(1, round(radius * local_kernel_ratio))
+        kernel = cv2.getStructuringElement(
+            cv2.MORPH_ELLIPSE, (2*kernel_radius+1, 2*kernel_radius+1)
+        )
         values = []
         for threshold in (max(18, background * .08), max(10, background * .04)):
             ink = (deficit >= threshold).astype(np.uint8) * 255
             broad_ink = cv2.morphologyEx(ink, cv2.MORPH_OPEN, kernel)
-            values.append(round(float(np.mean(broad_ink[interior] > 0)), 4))
+            values.append(round(float(np.mean(broad_ink[sample] > 0)), 4))
         firm[opt['option']], soft[opt['option']] = values
     marked = [option for option, density in firm.items() if density >= marked_density]
     uncertain = [option for option, density in soft.items() if density > review_density and option not in marked]
     state = 'multiple' if len(marked) > 1 else 'uncertain' if uncertain else 'single' if marked else 'blank'
     return {'status': state, 'options': marked, 'densities': firm, 'softDensities': soft, 'method': method}
-
 def read_identity_options(gray, options):
     # Preserve the calibrated code/area classifier and printed sheet geometry.
     return read_fill_options(gray, options, .40, .50, .12, 'interior-fill-v1')
