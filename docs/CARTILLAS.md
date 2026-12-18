@@ -2,7 +2,7 @@
 
 La sección se llama **Exámenes**. El modo **Automático** genera solo las preguntas del cuadernillo (1–200), con bloques por curso. Elige entre seis, cuatro, tres, dos o una cartilla por A4 a una cara según el espacio real. Mantiene círculos de 3 puntos de radio y las ocho columnas del código. Para 50 preguntas en un curso caben seis cartillas por A4; encabezados largos o más cursos pueden necesitar otra distribución. La pantalla muestra el tamaño en milímetros, cantidad por hoja y hojas requeridas. **Previsualizar cartillas** permite ver y descargar el mismo PDF antes de imprimir.
 
-El sistema guarda la geometría de las cartillas nuevas de los formatos Automático, Cuarto y Media. El QR firmado resuelve examen, diseño, versión del cuadernillo y cara. La lectura primero identifica y valida el QR, luego usa el diseño guardado para ubicar las marcas. Los diseños anteriores también se pueden leer.
+El sistema guarda la geometría de las cartillas nuevas de los formatos Automático, Cuarto y Media. El QR firmado resuelve examen, diseño, versión del cuadernillo y cara. La lectura primero identifica y valida el QR, luego usa el diseño guardado para ubicar las marcas. Los diseños anteriores también se pueden leer: las versiones antiguas conservan su método de lectura y las cartillas nuevas identifican el código con dígitos impresos fuera de las burbujas.
 
 Puedes generar las cartillas desde un borrador, con las claves pendientes. La impresión fija la estructura del examen. Completa las claves y valida el simulacro antes de importar respuestas.
 
@@ -57,7 +57,7 @@ En cuarto, incluye frente y reverso en el mismo lote. Se agrupan por identificad
 
 Un código desconocido, incompleto o con varias marcas, un área inexistente o incompatible y las lecturas dudosas impiden confirmar el lote. La revisión conserva el área leída y ofrece las áreas del examen de cada cartilla. Puedes cotejar la imagen y corregir el código o el área. Se conservan las lecturas originales, sus densidades y la corrección auditada. Las notas solo se guardan al confirmar el lote. La firma, el examen, la versión y la protección frente a páginas ya importadas se comprueban en el servidor.
 
-El formato A4 anterior personalizado sigue disponible y sus cartillas impresas siguen siendo válidas. Los nuevos diseños usan versiones geométricas independientes (cuarto v3, media v4); no se reinterpretan las coordenadas de las cartillas v2.
+El formato A4 anterior personalizado sigue disponible y sus cartillas impresas siguen siendo válidas. Los nuevos diseños usan versiones geométricas independientes (Automático v6, Cuarto v7 y Media v8). Se siguen admitiendo Automático v5, Cuarto v3, Media v4 y cartillas v2; cada versión conserva su propio método de lectura y sus coordenadas.
 
 ## Estudiante identificado en pantalla
 
