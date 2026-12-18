@@ -206,6 +206,11 @@ function buildAreas(definition, areaX, areaY, areaWidth, tier) {
 }
 
 function placeQuestions(definition, region, tier) {
+  const general =
+    definition.areas.length === 1 &&
+    definition.areas[0].code === "GENERAL" &&
+    definition.sections.length === 1 &&
+    definition.sections[0].name === "General";
   const columns = Math.floor(region.width / tier.minColWidth);
   if (columns < 1) return null;
   const columnWidth = region.width / columns;
@@ -220,14 +225,15 @@ function placeQuestions(definition, region, tier) {
     const remaining = [...section.questions];
     let continued = false;
     while (remaining.length) {
-      const title = section.name + (continued ? " (cont.)" : "");
-      const header =
-        Math.ceil(
-          metrics.heightOfString(title, {
-            width: columnWidth - 4,
-            lineGap: 0,
-          }),
-        ) + 6;
+      const title = general ? "" : section.name + (continued ? " (cont.)" : "");
+      const header = general
+        ? 8
+        : Math.ceil(
+            metrics.heightOfString(title, {
+              width: columnWidth - 4,
+              lineGap: 0,
+            }),
+          ) + 6;
       let capacity = Math.floor((region.endY - y - header) / tier.rowHeight);
       if (
         capacity < 1 ||
@@ -242,6 +248,7 @@ function placeQuestions(definition, region, tier) {
       const answerX = x + tier.labelOffset;
       headings.push({
         name: title,
+        labelOnly: general,
         x,
         y,
         width: columnWidth - 3,
@@ -297,7 +304,11 @@ function fitTop(definition, spec, tier) {
     { label: "NOMBRES", x: fieldsX, y: codeLabelY + 12 + fieldGap, lineY: codeLabelY + 26 + fieldGap, width: fieldsW },
   ];
   const areaLabelY = codeLabelY + 12 + fieldGap * 2;
-  const areaResult = buildAreas(definition, fieldsX + 4, areaLabelY + 11, fieldsW - 4, tier);
+  const general =
+    definition.areas.length === 1 && definition.areas[0].code === "GENERAL";
+  const areaResult = general
+    ? { areas: [], rows: 0, defaultArea: "GENERAL", bottomY: areaLabelY }
+    : buildAreas(definition, fieldsX + 4, areaLabelY + 11, fieldsW - 4, tier);
   const idBottom = Math.max(code.bottomY, areaResult.bottomY);
   const startY = idBottom + 7;
   const endY = height - 22;
@@ -342,7 +353,7 @@ function fitTop(definition, spec, tier) {
           columns: code.columns,
           fields,
           areaLabel: {
-            text: "ÁREA",
+            text: general ? "" : "ÁREA",
             x: fieldsX,
             y: areaLabelY,
             width: fieldsW,
@@ -351,7 +362,7 @@ function fitTop(definition, spec, tier) {
           areas: areaResult.areas,
           defaultArea: areaResult.defaultArea,
           singleAreaText:
-            definition.areas.length === 1
+            definition.areas.length === 1 && !general
               ? {
                   text: definition.areas[0].name,
                   x: fieldsX,
@@ -410,13 +421,17 @@ function fitLeft(definition, spec, tier) {
   }
 
   const areaLabelY = cursorY;
-  const areaResult = buildAreas(
-    definition,
-    24,
-    areaLabelY + 9,
-    panelW - 4,
-    tier,
-  );
+  const general =
+    definition.areas.length === 1 && definition.areas[0].code === "GENERAL";
+  const areaResult = general
+    ? { areas: [], rows: 0, defaultArea: "GENERAL", bottomY: areaLabelY }
+    : buildAreas(
+        definition,
+        24,
+        areaLabelY + 9,
+        panelW - 4,
+        tier,
+      );
   if (areaResult.bottomY > height - 20) return null;
 
   const qX = Math.ceil(code.rightX) + 8;
@@ -468,7 +483,7 @@ function fitLeft(definition, spec, tier) {
           columns: code.columns,
           fields,
           areaLabel: {
-            text: "ÁREA",
+            text: general ? "" : "ÁREA",
             x: 22,
             y: areaLabelY,
             width: panelW,
@@ -477,7 +492,7 @@ function fitLeft(definition, spec, tier) {
           areas: areaResult.areas,
           defaultArea: areaResult.defaultArea,
           singleAreaText:
-            definition.areas.length === 1
+            definition.areas.length === 1 && !general
               ? {
                   text: definition.areas[0].name,
                   x: 22,
