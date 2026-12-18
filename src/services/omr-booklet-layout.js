@@ -70,7 +70,7 @@ function bookletLayouts(definition, format = "quarter-duplex", { legacy = false 
         x: (half ? 39 : 48) + column * (half ? 18.5 : 20.5),
         y: (half ? 244 : 190) + digit * (half ? 11.2 : 8.2),
         radius: half ? 4.1 : 3.4,
-        sample: legacy ? "ring" : "disk-v2",
+        sample: legacy ? "ring" : "ring-v2",
       })),
     })),
     areas:
