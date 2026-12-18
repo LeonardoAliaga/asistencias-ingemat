@@ -162,7 +162,7 @@ function buildCodeColumns(baseX, codeY, tier) {
   return {
     columns,
     // Reserve room for the digit printed beside each circle, outside its read zone.
-    rightX: baseX + 7 * tier.codeDx + tier.codeRadius + tier.codeFontSize + 2,
+    rightX: baseX + 7 * tier.codeDx + tier.codeRadius + 1,
     bottomY: digitStartY + 9 * tier.codeDy + tier.codeRadius,
   };
 }
