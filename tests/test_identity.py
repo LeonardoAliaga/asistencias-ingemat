@@ -78,15 +78,16 @@ const req={session:{username:'test'}};
                 result = self.read(blank, layouts)
                 self.assertEqual(result['code'], '')
                 self.assertTrue(all(c['status']=='blank' for c in result['columns']))
+                self.assertTrue(all(o.get('sample') == 'ring-v2' for col in layouts[0]['identification']['columns'] for o in col['options']))
 
-    def test_centered_marks_with_external_digits_read_every_digit(self):
+    def test_centered_marks_with_internal_digits_read_every_digit(self):
         for name, (blank, layouts) in self.cases.items():
             for digit in '0123456789':
                 with self.subTest(format=name, digit=digit):
                     image = blank.copy()
                     for column in range(8):
                         self.mark(image, layouts[0], column, digit)
-                    # New layouts print 0-9 beside (not inside) each bubble.
+                    # The low-contrast numeral is centered inside; the annular sample excludes it.
                     self.assertEqual(self.read(image,layouts)['code'], digit*8)
 
     def test_leading_zeroes_and_gray_pencil_survive_small_offsets_and_jpeg(self):
