@@ -57,15 +57,15 @@ async function makeAdaptivePDF(
       .circle(opt.x, opt.y, opt.radius)
       .stroke();
     if (label !== undefined) {
-      const fSize = opt.fontSize || 4.4;
+      const fSize = opt.fontSize || 3.5;
       doc
-        .fillColor("black")
+        .fillColor("#888888")
         .font("Helvetica")
         .fontSize(fSize)
-        .text(label, opt.x + opt.radius + 1, opt.y - fSize * 0.4, {
-          width: Math.max(4, fSize + 1),
-          height: fSize + 2,
-          align: "left",
+        .text(label, opt.x - opt.radius, opt.y - fSize * 0.36, {
+          width: opt.radius * 2,
+          height: fSize + 1,
+          align: "center",
           lineBreak: false,
         });
     }
