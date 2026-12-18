@@ -32,7 +32,7 @@ const TIERS = [
     codeRadius: 3.8,
     codeDx: 18.0,
     codeDy: 10.5,
-    codeFontSize: 2.6,
+    codeFontSize: 5.0,
     areaFontSize: 5.2,
   },
   {
@@ -48,7 +48,7 @@ const TIERS = [
     codeRadius: 3.5,
     codeDx: 16.5,
     codeDy: 9.2,
-    codeFontSize: 2.4,
+    codeFontSize: 4.7,
     areaFontSize: 4.9,
   },
   {
@@ -64,7 +64,7 @@ const TIERS = [
     codeRadius: 3.2,
     codeDx: 15.2,
     codeDy: 8.3,
-    codeFontSize: 2.2,
+    codeFontSize: 4.5,
     areaFontSize: 4.7,
   },
   {
@@ -80,7 +80,7 @@ const TIERS = [
     codeRadius: 3.0,
     codeDx: 14.5,
     codeDy: 7.8,
-    codeFontSize: 2.0,
+    codeFontSize: 4.4,
     areaFontSize: 4.5,
   },
 ];
@@ -161,7 +161,8 @@ function buildCodeColumns(baseX, codeY, tier) {
   }));
   return {
     columns,
-    rightX: baseX + 7 * tier.codeDx + boxW / 2,
+    // Reserve room for the digit printed beside each circle, outside its read zone.
+    rightX: baseX + 7 * tier.codeDx + tier.codeRadius + tier.codeFontSize + 2,
     bottomY: digitStartY + 9 * tier.codeDy + tier.codeRadius,
   };
 }
