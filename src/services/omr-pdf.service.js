@@ -13,7 +13,7 @@ function qrPayload(id, page, version = 2) {
 }
 function resolveQR(value) {
   const match = String(value).match(
-    /^v([2345]):([a-f0-9-]{36}):(\d+):([a-f0-9]{24})$/,
+    /^v([2-8]):([a-f0-9-]{36}):(\d+):([a-f0-9]{24})$/,
   );
   if (
     !match ||
