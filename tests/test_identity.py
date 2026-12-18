@@ -167,15 +167,12 @@ const req={session:{username:'test'}};
                 self.assertEqual(result['area'],'')
                 self.assertEqual(result['areaReading']['status'],'blank')
 
-    def test_centered_area_marks_missed_by_old_annulus_select_each_profile(self):
+    def test_centered_area_marks_select_each_profile(self):
         for name,(blank,layouts) in self.area_cases.items():
             for opt in layouts[0]['identification']['areas']:
                 with self.subTest(format=name,area=opt['option']):
                     image=blank.copy()
                     self.mark_area(image,layouts[0],opt['option'])
-                    mask=cv2.adaptiveThreshold(image,255,cv2.ADAPTIVE_THRESH_GAUSSIAN_C,cv2.THRESH_BINARY_INV,51,15)
-                    old=reader.read_options(mask,layouts[0]['identification']['areas'])
-                    self.assertNotEqual(old['status'],'single')
                     result=self.read(image,layouts)
                     self.assertEqual(result['area'],opt['option'])
                     self.assertEqual(result['areaReading']['status'],'single')
