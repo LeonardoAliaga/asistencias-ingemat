@@ -79,16 +79,14 @@ const req={session:{username:'test'}};
                 self.assertEqual(result['code'], '')
                 self.assertTrue(all(c['status']=='blank' for c in result['columns']))
 
-    def test_centered_marks_that_the_old_annulus_missed_read_every_digit(self):
+    def test_centered_marks_with_external_digits_read_every_digit(self):
         for name, (blank, layouts) in self.cases.items():
             for digit in '0123456789':
                 with self.subTest(format=name, digit=digit):
                     image = blank.copy()
                     for column in range(8):
                         self.mark(image, layouts[0], column, digit)
-                    mask = cv2.adaptiveThreshold(image,255,cv2.ADAPTIVE_THRESH_GAUSSIAN_C,cv2.THRESH_BINARY_INV,51,15)
-                    old = [reader.read_options(mask,c['options']) for c in layouts[0]['identification']['columns']]
-                    self.assertTrue(any(c['status']!='single' or c['options']!=[digit] for c in old))
+                    # New layouts print 0-9 beside (not inside) each bubble.
                     self.assertEqual(self.read(image,layouts)['code'], digit*8)
 
     def test_leading_zeroes_and_gray_pencil_survive_small_offsets_and_jpeg(self):
