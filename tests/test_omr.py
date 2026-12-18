@@ -98,14 +98,14 @@ class OMRTests(unittest.TestCase):
         self.assertGreater(result['densities']['7'], .50)
         self.assertLess(result['densities']['2'], .12)
 
-    def test_identity_partial_ring_is_sent_to_review(self):
+    def test_identity_partial_disk_v2_is_sent_to_review(self):
         radius_pt = 3.8
         radius_px = round(radius_pt * reader.SCALE)
         gray = np.full((150, 140), 255, dtype=np.uint8)
         center = (70, 70)
         option = {
             'option': '4', 'x': center[0] / reader.SCALE,
-            'y': center[1] / reader.SCALE, 'radius': radius_pt, 'sample': 'ring'
+            'y': center[1] / reader.SCALE, 'radius': radius_pt, 'sample': 'disk-v2'
         }
         cv2.circle(gray, center, radius_px, 80, 1)
         cv2.ellipse(
