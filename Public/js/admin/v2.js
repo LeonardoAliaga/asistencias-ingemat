@@ -1006,7 +1006,12 @@ async function loadResults() {
     ...cycles.map((name) => new Option(name, name)),
   );
   cycleSelect.value = cycle;
-  const area = $("v2-result-area").value;
+  const generalExam =
+    e.definition.areas?.length === 1 &&
+    e.definition.areas[0].code === "GENERAL";
+  const area = generalExam ? "" : $("v2-result-area").value;
+  const areaFilter = $("v2-result-area").closest("label");
+  if (areaFilter) areaFilter.hidden = generalExam;
   const rows = data.rows.filter(
     (r) => (!area || r.area === area) && (!cycle || r.ciclo === cycle),
   );
@@ -1017,7 +1022,7 @@ async function loadResults() {
       "Puesto",
       "Estudiante",
       "Ciclo",
-      "Área",
+      ...(generalExam ? [] : ["Área"]),
       "Correctas / errores / blancos",
       "Puntaje",
       "Detalle",
@@ -1030,10 +1035,10 @@ async function loadResults() {
         String(rank),
         `<strong>${esc(r.nombreEstudiante)}</strong><br>${esc(r.codigoEstudiante)}`,
         esc(r.ciclo || "Sin ciclo"),
-        esc(r.area),
+        ...(generalExam ? [] : [esc(r.area)]),
         `${r.correctas} / ${r.incorrectas} / ${r.enBlanco}${r.detail.anuladas ? ` · ${r.detail.anuladas} anuladas` : ""}`,
         `<strong>${r.puntajeTotal}</strong>`,
-        `<button class="v2-link" data-result="${esc(r.codigoEstudiante)}">Cursos e historial</button>`,
+        `<button class="v2-link" data-result="${esc(r.codigoEstudiante)}">${generalExam ? "Detalle e historial" : "Cursos e historial"}</button>`,
         ...(state.role === "admin"
           ? [
               `<button type="button" class="v2-link v2-attendance-delete" data-delete-grade="${esc(r.codigoEstudiante)}" aria-label="Eliminar resultado de ${esc(r.nombreEstudiante)} (${esc(r.codigoEstudiante)})" title="Eliminar calificación y su historial"><i class="bi bi-trash3" aria-hidden="true"></i></button>`,
@@ -1054,18 +1059,21 @@ async function loadResults() {
               history = await api(
                 `/api/v2/exams/${e.id}/history/${encodeURIComponent(row.codigoEstudiante)}`,
               );
+            const courseBreakdown = (row.detail.courses || []).length
+              ? table(
+                  ["Curso", "Correctas", "Errores", "Blancos", "Puntaje"],
+                  row.detail.courses.map((c) => [
+                    esc(c.name),
+                    String(c.correctas),
+                    String(c.incorrectas),
+                    String(c.enBlanco),
+                    String(c.puntaje),
+                  ]),
+                )
+              : '<p class="v2-help">Examen general: no se han definido cursos ni áreas.</p>';
             showDialog(
               `Resultado · ${row.nombreEstudiante}`,
-              `${table(
-                ["Curso", "Correctas", "Errores", "Blancos", "Puntaje"],
-                (row.detail.courses || []).map((c) => [
-                  esc(c.name),
-                  String(c.correctas),
-                  String(c.incorrectas),
-                  String(c.enBlanco),
-                  String(c.puntaje),
-                ]),
-              )}<p>Revisión ${row.revision} · motor ${esc(row.detail.engineVersion || "anterior")} · origen ${esc(row.detail.source || "histórico")}</p><h4>Correcciones previas</h4>${table(
+              `${courseBreakdown}<p>Revisión ${row.revision} · motor ${esc(row.detail.engineVersion || "anterior")} · origen ${esc(row.detail.source || "histórico")}</p><h4>Correcciones previas</h4>${table(
                 ["Fecha", "Operador", "Motivo"],
                 history.map((h) => [
                   esc(stamp(h.created_at)),
