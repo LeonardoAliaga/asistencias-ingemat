@@ -40,6 +40,11 @@ function bookletLayouts(definition, format = "quarter-duplex") {
     startY = !half && definition.totalQuestions > 120 ? 76 : 80,
     W = spec.width,
     H = spec.height;
+  const general =
+    definition.areas.length === 1 &&
+    definition.areas[0].code === "GENERAL" &&
+    definition.sections.length === 1 &&
+    definition.sections[0].name === "General";
   const pages = Array.from({ length: spec.sides }, (_, i) => ({
     version: spec.version,
     page: i + 1,
@@ -121,7 +126,9 @@ function bookletLayouts(definition, format = "quarter-duplex") {
     }
     if (side >= pages.length)
       throw new AppError(
-        "Los cursos no caben en este tamaño de cartilla. Selecciona Automático.",
+        general
+          ? "Las preguntas no caben en este tamaño de cartilla. Selecciona Automático."
+          : "Los cursos no caben en este tamaño de cartilla. Selecciona Automático.",
       );
     y = startY;
   };
@@ -130,8 +137,10 @@ function bookletLayouts(definition, format = "quarter-duplex") {
       continued = false;
     while (remaining.length) {
       const g = geometry(),
-        title = section.name + (continued ? " (cont.)" : ""),
-        header = Math.ceil(title.length / (g.width < 60 ? 18 : 26)) * 6 + 8;
+        title = general ? "" : section.name + (continued ? " (cont.)" : ""),
+        header = general
+          ? 8
+          : Math.ceil(title.length / (g.width < 60 ? 18 : 26)) * 6 + 8;
       const capacity = Math.floor((g.end - y - header) / g.row);
       if (
         capacity < 1 ||
@@ -143,6 +152,7 @@ function bookletLayouts(definition, format = "quarter-duplex") {
       const x = g.x + col * g.width;
       pages[side].headings.push({
         name: title,
+        labelOnly: general,
         x,
         y,
         width: g.width - 3,
