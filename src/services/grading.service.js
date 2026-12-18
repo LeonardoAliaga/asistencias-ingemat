@@ -253,6 +253,11 @@ function grade(definition, responses, areaCode, form = "A") {
         ).toUpperCase(),
     );
   if (!area) throw new AppError("Selecciona un área válida para este examen.");
+  const generalExam =
+    def.areas.length === 1 &&
+    area.code === "GENERAL" &&
+    def.sections.length === 1 &&
+    def.sections[0].name === "General";
   if (!def.forms[form])
     throw new AppError("Versión de cuadernillo desconocida.");
   if (!responses || typeof responses !== "object" || Array.isArray(responses))
@@ -343,7 +348,7 @@ function grade(definition, responses, areaCode, form = "A") {
       courseUnits += Math.round(points * 1000);
       detail.push({
         question: q,
-        course: section.name,
+        ...(generalExam ? {} : { course: section.name }),
         status,
         options: r.options,
         points,
@@ -357,7 +362,7 @@ function grade(definition, responses, areaCode, form = "A") {
     }
     course.puntaje = courseUnits / 1000;
     units += courseUnits;
-    courses.push(course);
+    if (!generalExam) courses.push(course);
   }
   for (let q = 1; q <= def.totalQuestions; q++)
     if (!applicable.has(q))
