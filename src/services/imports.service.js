@@ -8,7 +8,7 @@ const { layouts } = require("./omr-layout");
 const { bookletLayouts } = require("./omr-booklet-layout");
 const { runReader } = require("./omr-runtime.service");
 function sheetLayouts(def, version, sheet) {
-  if (sheet?.layout_id || [5, 6, 7, 8].includes(version)) {
+  if (sheet?.layout_id || [5, 6].includes(version)) {
     const saved = db
       .prepare("SELECT definition FROM omr_layouts WHERE id=?")
       .get(sheet?.layout_id);
@@ -18,13 +18,19 @@ function sheetLayouts(def, version, sheet) {
       );
     return JSON.parse(saved.definition);
   }
-  return version === 2
-    ? layouts(def.totalQuestions)
-    : bookletLayouts(
-        def,
-        version === 3 ? "quarter-duplex" : "half-single",
-        { legacy: true },
-      );
+  if (version === 2) return layouts(def.totalQuestions);
+  if ([3, 4].includes(version))
+    return bookletLayouts(
+      def,
+      version === 3 ? "quarter-duplex" : "half-single",
+      { legacy: true },
+    );
+  if ([7, 8].includes(version))
+    return bookletLayouts(
+      def,
+      version === 7 ? "quarter-duplex" : "half-single",
+    );
+  throw new AppError("Versión de cartilla desconocida.");
 }
 const { resolveQR } = require("./omr-pdf.service");
 const {
