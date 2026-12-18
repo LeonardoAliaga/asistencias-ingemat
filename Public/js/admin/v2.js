@@ -419,6 +419,12 @@ async function selectExam(id) {
     )
     .join("");
   $("v2-manual-area").innerHTML = areaOptions;
+  const generalExam =
+    e.definition.areas.length === 1 && e.definition.areas[0].code === "GENERAL";
+  const manualAreaLabel = $("v2-manual-area").closest("label");
+  const resultAreaLabel = $("v2-result-area").closest("label");
+  if (manualAreaLabel) manualAreaLabel.hidden = generalExam;
+  if (resultAreaLabel) resultAreaLabel.hidden = generalExam;
   $("v2-result-cycle").value = "";
   $("v2-result-area").innerHTML =
     '<option value="">Todas las áreas</option>' + areaOptions;
