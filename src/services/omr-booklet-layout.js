@@ -1,7 +1,7 @@
 const { AppError } = require("../utils/errors");
 const FORMATS = {
   "quarter-duplex": {
-    version: 3,
+    version: 7,
     width: 841.89 / 2,
     height: 595.28 / 2,
     sheetWidth: 841.89,
@@ -10,7 +10,7 @@ const FORMATS = {
     sides: 2,
   },
   "half-single": {
-    version: 4,
+    version: 8,
     width: 595.28,
     height: 841.89 / 2,
     sheetWidth: 595.28,
@@ -69,7 +69,7 @@ function bookletLayouts(definition, format = "quarter-duplex") {
         x: (half ? 39 : 48) + column * (half ? 18.5 : 20.5),
         y: (half ? 244 : 190) + digit * (half ? 11.2 : 8.2),
         radius: half ? 4.1 : 3.4,
-        sample: "ring",
+        sample: "ring-v2",
       })),
     })),
     areas:
