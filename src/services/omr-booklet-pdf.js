@@ -53,6 +53,9 @@ async function makeBookletPDF(
   const perSheet = spec.perSheet;
   const draw = async (item, layout) => {
     const half = format === "half-single";
+    const general =
+      exam.definition.areas.length === 1 &&
+      exam.definition.areas[0].code === "GENERAL";
     const text = (value, x, y, size = 6, width = 250, bold = false) =>
       doc
         .fillColor("black")
@@ -141,7 +144,7 @@ async function makeBookletPDF(
         .lineWidth(0.4)
         .rect(22, 77, panelWidth, half ? 312 : 193)
         .stroke();
-      const names = half
+      const names = (half
         ? [
             ["APELLIDOS", 84, [102, 114]],
             ["NOMBRES", 126, [144, 156]],
@@ -151,7 +154,7 @@ async function makeBookletPDF(
             ["APELLIDOS", 84, [101]],
             ["NOMBRES", 112, [129]],
             ["ÁREA", 140, [157]],
-          ];
+          ]).filter(([label]) => !general || label !== "ÁREA");
       for (const [label, y, lines] of names) {
         text(label, 27, y, 6, panelWidth - 10, true);
         for (const line of lines)
@@ -161,10 +164,10 @@ async function makeBookletPDF(
             .lineTo(label === "ÁREA" && !half ? 90 : panelWidth + 16, line)
             .stroke();
       }
-      if (half) text("Marca tu área:", 27, 187, 5.5, 150);
+      if (half && !general) text("Marca tu área:", 27, 187, 5.5, 150);
       if (layout.identification.areas.length)
         layout.identification.areas.forEach((o) => circle(o, o.option, true));
-      else
+      else if (!general)
         text(
           `Perfil: ${exam.definition.areas[0].code}`,
           half ? 27 : 106,
@@ -195,6 +198,7 @@ async function makeBookletPDF(
       }
     }
     for (const h of layout.headings) {
+      if (h.labelOnly) continue;
       doc
         .fillColor("#eeeeee")
         .rect(h.x - 1, h.y - 1, h.width + 1, h.height - 1)
