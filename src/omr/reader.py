@@ -105,7 +105,7 @@ def read_fill_options(gray, options, kernel_ratio, marked_density, review_densit
             raise ValueError('Hay círculos fuera del área de lectura.')
         yy, xx = np.ogrid[-pad:pad+1, -pad:pad+1]
         distance = xx*xx + yy*yy
-        ring_sample = opt.get('sample') == 'ring'
+        ring_sample = opt.get('sample') == 'ring-v2'
         sample = (
             (distance >= (radius * .52)**2) &
             (distance <= (radius * .86)**2)
