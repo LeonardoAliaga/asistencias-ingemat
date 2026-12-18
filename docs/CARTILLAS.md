@@ -25,6 +25,12 @@ Ambas cartillas son horizontales. En media hoja, la hoja A4 completa es vertical
 
 Para cuarto se intercalan frente y reverso de cada grupo de cuatro. Borde corto refleja las columnas del reverso; borde largo refleja las filas, por ser una A4 horizontal. El PDF declara preferencias Duplex y PrintScaling, pero los controladores pueden ignorarlas: verifica el diálogo y prueba primero una hoja. Las líneas discontinuas son guías de corte; conserva los cuatro marcadores de cada cartilla. Los marcadores exteriores quedan a más de 5 mm del borde físico.
 
+## Plantillas generales de práctica
+
+Las plantillas **General · 15**, **General · 20**, **General · 30** y **General · 50 preguntas** están pensadas para prácticas sin distribución académica por área o curso. Al elegir una, el asistente omite el paso de cursos y áreas y pasa directamente a la configuración de claves. La cantidad de preguntas queda fijada por la plantilla; se pueden completar claves nuevas para cada examen.
+
+La cartilla de estas plantillas solo solicita el código de estudiante y contiene las alternativas de respuesta. No muestra un selector de área ni encabezados de curso. Internamente se conserva el perfil técnico `GENERAL` para que calificación, CSV y OMR sigan usando el mismo flujo; no se solicita al alumno marcarlo. El puntaje inicial es 20 por correcta, 1.125 de descuento por incorrecta y 0 por blanco.
+
 ## Cursos y espacio
 
 El generador coloca las preguntas en bloques con el nombre de su curso. Si un bloque continúa en otra columna o cara lo señala con «cont.». Evita fragmentos finales de una o dos preguntas cuando puede redistribuir el bloque. La misma definición usa el motor de calificación; el papel no cambia las reglas por área.
@@ -63,15 +69,15 @@ Los nombres se consultan al abrir el lote, sin alterar sus lecturas originales n
 
 ## Lectura del código y revisión por columna
 
-El código de ocho dígitos se reconoce por separado de las respuestas. Se mide el relleno interior en escala de grises con una referencia de papel local; una apertura morfológica separa los trazos finos del número impreso y del borde. La lectura anterior del anillo exterior podía perder rellenos centrados. Una segunda medida sensible a trazos tenues solo genera una incidencia, nunca elige un dígito.
+El código de ocho dígitos se reconoce por separado de las respuestas. En sus diez opciones, el número se imprime dentro del círculo; por eso el lector mide una banda amplia dentro del contorno (aproximadamente del 52% al 86% del radio) y deja fuera el centro del dígito. La densidad se compara con el papel cercano en escala de grises y una apertura pequeña elimina puntos aislados sin borrar los trazos de lápiz. Así, el dígito impreso o un punto en el centro no deberían interpretarse como una selección.
 
-Se exige una única marca clara en cada una de las ocho columnas. Se conservan ceros iniciales, lecturas originales y densidades. En Revisar se muestran ocho casillas con el dígito leído o `?`, con el estado Sin marca, Revisar o Varias marcas. Coteja las dudas con la cartilla antes de confirmar.
+Se exige una única marca clara en cada una de las ocho columnas. La banda marcada debe tener suficiente cobertura; una señal tenue o parcial queda como incidencia para revisión y nunca se adivina el dígito más oscuro. Se conservan ceros iniciales, lecturas originales y densidades. En Revisar se muestran ocho casillas con el dígito leído o `?`, con el estado Sin marca, Revisar o Varias marcas. Coteja las dudas con la cartilla antes de confirmar.
 
-Las coordenadas, QR y plantillas de cuarto/media hoja no cambian, de modo que se pueden seguir utilizando las cartillas ya impresas. El nuevo análisis se aplica al procesar archivos de nuevo; los lotes anteriores conservan sus lecturas registradas. Mantén 300 ppp en grises y rellena un círculo por columna con presión uniforme. La letra manuscrita en los recuadros no sustituye los círculos.
+Las coordenadas del código, los QR y la geometría de las plantillas no cambian; se pueden seguir utilizando las cartillas ya impresas. El análisis actualizado se aplica al procesar archivos nuevos; los lotes anteriores conservan sus lecturas registradas. Mantén 300 ppp en grises y rellena uniformemente el círculo, no solo el centro. La letra manuscrita en los recuadros no sustituye los círculos.
 
 ## Lectura del área
 
-Los círculos del área usan el mismo análisis de relleno interior que los del código, con contraste local y separación de los trazos impresos. Antes se leía solo una franja del borde, lo que podía omitir una marca centrada. El cambio es del lector: no modifica tamaño, coordenadas ni QR y permite utilizar cartillas ya impresas de cuarto y media hoja.
+Los círculos del área usan el mismo análisis por banda interior que los del código. Cuando la letra del área se imprime dentro del círculo, el centro se excluye de la medición; cuando se imprime al costado, la banda sigue midiendo el relleno del alumno. El cambio es del lector: no modifica tamaño, coordenadas ni QR y permite utilizar cartillas ya impresas de cuarto y media hoja.
 
 Marca una sola área con relleno uniforme. Las letras o dígitos impresos no cuentan como selección. La pantalla de revisión muestra la lectura original del área o Sin marca, Revisar marca tenue o incompleta o Varias marcas. Si no existe una única marca clara, el área queda pendiente de cotejo; no se deduce del código ni se elige por la opción más oscura. Un examen con un único perfil sigue asignándolo sin pedir una marca.
 
