@@ -135,11 +135,11 @@ test("real PDFs: six 50-question cards and three 100-question cards identify the
     assert.equal(sheets.length, spec.perSheet);
     assert(
       sheets.every(
-        (s) => s.layout_version === 5 && s.layout_id === sheets[0].layout_id,
+        (s) => s.layout_version === 6 && s.layout_id === sheets[0].layout_id,
       ),
     );
     assert.equal(
-      resolveQR(qrPayload(sheets[0].id, 1, 5)).evaluation_id,
+      resolveQR(qrPayload(sheets[0].id, 1, 6)).evaluation_id,
       exam.id,
     );
     const stored = JSON.parse(
