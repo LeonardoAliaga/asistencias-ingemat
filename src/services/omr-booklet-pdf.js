@@ -119,16 +119,13 @@ async function makeBookletPDF(
               cell,
             )
             .fill();
-    const circle = (opt, label) => {
+    const circle = (opt, label, inside = false) => {
       doc
         .strokeColor("#555555")
         .lineWidth(0.35)
         .circle(opt.x, opt.y, opt.radius)
         .stroke();
       if (label !== undefined && label !== null) {
-        const inside = label === "0" || label === "1" || label === "2" ||
-          label === "3" || label === "4" || label === "5" ||
-          label === "6" || label === "7" || label === "8" || label === "9";
         const size = inside ? 3.3 : 4.5;
         doc
           .fillColor(inside ? "#888888" : "black")
@@ -176,7 +173,7 @@ async function makeBookletPDF(
       }
       if (half && !general) text("Marca tu área:", 27, 187, 5.5, 150);
       if (layout.identification.areas.length)
-        layout.identification.areas.forEach((o) => circle(o, o.option, true));
+        layout.identification.areas.forEach((o) => circle(o, o.option));
       else if (!general)
         text(
           `Perfil: ${exam.definition.areas[0].code}`,
@@ -200,7 +197,7 @@ async function makeBookletPDF(
           .strokeColor("#555555")
           .rect(x - 6.5, half ? 218 : 174, 13, 12)
           .stroke();
-        for (const o of column.options) circle(o, o.option);
+        for (const o of column.options) circle(o, o.option, true);
       }
       if (half) {
         text("Escribe los 8 dígitos en los recuadros.", 27, 360, 6, 156);
