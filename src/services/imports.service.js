@@ -190,7 +190,12 @@ function createCSV(id, text, req) {
           throw new AppError(`Falta la columna ${q} en el CSV.`);
         respuestas[q] = normalizeResponse(r[q]);
       }
-      const area = String(r.area || assignedArea(user.area)).toUpperCase(),
+      const area = String(
+          r.area ||
+            (exam.definition.areas.length === 1
+              ? exam.definition.areas[0].code
+              : assignedArea(user.area)),
+        ).toUpperCase(),
         form = String(r.version || "A").toUpperCase();
       const preview = grade(exam.definition, respuestas, area, form);
       return {
