@@ -142,6 +142,31 @@ test("attitudinal keys award correct answers only, while other courses keep thei
   }
 });
 
+test("general presets contain 15, 20, 30 and 50 questions without configurable areas or courses", () => {
+  const general = listPresets()
+    .filter((p) => /^general-(15|20|30|50)$/.test(p.presetId))
+    .sort((a, b) => a.definition.totalQuestions - b.definition.totalQuestions);
+  assert.deepEqual(general.map((p) => p.definition.totalQuestions), [15, 20, 30, 50]);
+  for (const preset of general) {
+    const d = preset.definition;
+    assert.equal(d.areas.length, 1);
+    assert.deepEqual(d.areas[0], {
+      code: "GENERAL",
+      name: "General",
+      requiredQuestions: d.totalQuestions,
+    });
+    assert.equal(d.sections.length, 1);
+    assert.equal(d.sections[0].name, "General");
+    assert.deepEqual(d.sections[0].questions, seq(1, d.totalQuestions));
+    assert.deepEqual(d.sections[0].rules.GENERAL.questions, seq(1, d.totalQuestions));
+    assert.ok(Object.values(d.keys).every((key) => key.answers.length === 0));
+    d.keys = Object.fromEntries(seq(1, d.totalQuestions).map((q) => [q, "A"]));
+    const result = grade(d, d.keys);
+    assert.equal(result.correctas, d.totalQuestions);
+    assert.equal(result.courses.length, 0);
+    assert.ok(result.detail.every((row) => !Object.hasOwn(row, "course")));
+  }
+});
 test("the 126-question UNMSM booklet grades 100 per area using the supplied ranges", () => {
   const [original, extended] = listPresets();
   const d = extended.definition;
