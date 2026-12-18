@@ -308,7 +308,7 @@ function buildExamRows(exam, result, currentBatchId) {
       if (
         sheet.evaluation_id !== exam.id ||
         sheet.revision > exam.revision ||
-        ![2, 3, 4, 5].includes(sheet.layout_version)
+        ![2, 3, 4, 5, 6, 7, 8].includes(sheet.layout_version)
       )
         throw new AppError("Cartilla de otro examen o formato incompatible.");
       if (
@@ -665,7 +665,7 @@ function reviewPage(id, index, body, req) {
       const sheet = resolveQR(page.qr);
       if (
         !page.identification ||
-        ![3, 4, 5].includes(sheet.layout_version) ||
+        ![3, 4, 5, 6, 7, 8].includes(sheet.layout_version) ||
         (page.layoutVersion !== undefined &&
           page.layoutVersion !== sheet.layout_version)
       )
