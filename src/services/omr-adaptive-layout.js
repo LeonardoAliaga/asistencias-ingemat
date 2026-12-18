@@ -156,7 +156,7 @@ function buildCodeColumns(baseX, codeY, tier) {
       y: digitStartY + digit * tier.codeDy,
       radius: tier.codeRadius,
       fontSize: tier.codeFontSize,
-      sample: "ring",
+      sample: "ring-v2",
     })),
   }));
   return {
@@ -328,13 +328,13 @@ function fitTop(definition, spec, tier) {
     height,
     perSheet: spec.cols * spec.rows,
     sides: 1,
-    version: 5,
+    version: 6,
     format: "auto",
     tier: tier.name,
     arrangement: "top",
     pages: [
       {
-        version: 5,
+        version: 6,
         page: 1,
         format: "auto",
         width,
@@ -456,13 +456,13 @@ function fitLeft(definition, spec, tier) {
     height,
     perSheet: spec.cols * spec.rows,
     sides: 1,
-    version: 5,
+    version: 6,
     format: "auto",
     tier: tier.name,
     arrangement: "left",
     pages: [
       {
-        version: 5,
+        version: 6,
         page: 1,
         format: "auto",
         width,
