@@ -125,17 +125,27 @@ async function makeBookletPDF(
         .lineWidth(0.35)
         .circle(opt.x, opt.y, opt.radius)
         .stroke();
-      if (label)
+      if (label !== undefined && label !== null) {
+        const inside = label === "0" || label === "1" || label === "2" ||
+          label === "3" || label === "4" || label === "5" ||
+          label === "6" || label === "7" || label === "8" || label === "9";
+        const size = inside ? 3.3 : 4.5;
         doc
-          .fillColor("black")
+          .fillColor(inside ? "#888888" : "black")
           .font("Helvetica")
-          .fontSize(4.5)
-          .text(label, opt.x + opt.radius + 1, opt.y - 2, {
-            width: 7,
-            align: "left",
-            baseline: "alphabetic",
-            lineBreak: false,
-          });
+          .fontSize(size)
+          .text(
+            label,
+            inside ? opt.x - opt.radius : opt.x + opt.radius + 1,
+            inside ? opt.y - size * 0.36 : opt.y - 2,
+            {
+              width: inside ? opt.radius * 2 : 7,
+              align: inside ? "center" : "left",
+              baseline: "alphabetic",
+              lineBreak: false,
+            },
+          );
+      }
     };
     if (layout.identification) {
       const panelWidth = half ? 160 : 195;
@@ -190,7 +200,7 @@ async function makeBookletPDF(
           .strokeColor("#555555")
           .rect(x - 6.5, half ? 218 : 174, 13, 12)
           .stroke();
-        for (const o of column.options) circle(o, o.option, true);
+        for (const o of column.options) circle(o, o.option);
       }
       if (half) {
         text("Escribe los 8 dígitos en los recuadros.", 27, 360, 6, 156);
