@@ -167,14 +167,15 @@ async function makeAdaptivePDF(
         .stroke();
     }
 
-    text(
-      identification.areaLabel.text,
-      identification.areaLabel.x,
-      identification.areaLabel.y,
-      identification.areaLabel.size,
-      identification.areaLabel.width,
-      true,
-    );
+    if (identification.areaLabel.text)
+      text(
+        identification.areaLabel.text,
+        identification.areaLabel.x,
+        identification.areaLabel.y,
+        identification.areaLabel.size,
+        identification.areaLabel.width,
+        true,
+      );
     if (identification.areas.length) {
       for (const opt of identification.areas) {
         circle(opt);
@@ -192,19 +193,21 @@ async function makeAdaptivePDF(
     }
 
     for (const h of layout.headings) {
-      doc
-        .fillColor("#eeeeee")
-        .rect(h.x - 1, h.y - 1, h.width, h.height)
-        .fill();
-      doc
-        .fillColor("black")
-        .font("Helvetica-Bold")
-        .fontSize(h.fontSize || 5.2)
-        .text(h.name, h.x, h.y, {
-          width: h.width - 2,
-          height: h.height - 6,
-          lineGap: 0,
-        });
+      if (!h.labelOnly) {
+        doc
+          .fillColor("#eeeeee")
+          .rect(h.x - 1, h.y - 1, h.width, h.height)
+          .fill();
+        doc
+          .fillColor("black")
+          .font("Helvetica-Bold")
+          .fontSize(h.fontSize || 5.2)
+          .text(h.name, h.x, h.y, {
+            width: h.width - 2,
+            height: h.height - 6,
+            lineGap: 0,
+          });
+      }
       for (let i = 0; i < 5; i++)
         text(
           "ABCDE"[i],
